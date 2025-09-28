@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeKuizr</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            background-image: 
+                radial-gradient(at 20% 20%, hsla(212, 96%, 20%, 0.3) 0px, transparent 50%),
+                radial-gradient(at 80% 0%, hsla(289, 95%, 25%, 0.2) 0px, transparent 50%),
+                radial-gradient(at 80% 80%, hsla(180, 95%, 30%, 0.25) 0px, transparent 50%);
+        }
+
+        .dark-container {
+            background: rgba(13, 17, 23, 0.8);
+            border-radius: 1.5rem;
+            border: 1px solid rgba(56, 139, 253, 0.3);
+            box-shadow: 0 0 40px rgba(56, 139, 253, 0.15);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: opacity 0.5s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        h1, h2 {
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        .category-btn, .answer-btn, #restart-btn, .control-btn, #next-btn {
+            background: transparent;
+            border: 2px solid #2f81f7;
+            color: #58a6ff;
+            text-shadow: 0 0 5px rgba(47, 129, 247, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .category-btn:hover, .answer-btn:hover, #restart-btn:hover, .control-btn:hover, #next-btn:hover {
+            background: rgba(56, 139, 253, 0.15);
+            color: #ffffff;
+            border-color: #58a6ff;
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px rgba(56, 139, 253, 0.5);
+        }
+        
+        .setting-btn {
+            background: transparent;
+            border: 2px solid #2f81f7;
+            color: #58a6ff;
+            padding: 0.5rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .setting-btn.active, .setting-btn:hover {
+            background: rgba(56, 139, 253, 0.25);
+            color: #ffffff;
+            border-color: #58a6ff;
+            box-shadow: 0 0 10px rgba(56, 139, 253, 0.2);
+        }
+
+        .correct {
+            border-color: #238636 !important;
+            background: rgba(35, 134, 54, 0.2) !important;
+            color: #3fb950 !important;
+            text-shadow: 0 0 10px #3fb950;
+        }
+
+        .incorrect {
+            border-color: #da3633 !important;
+            background: rgba(218, 54, 51, 0.2) !important;
+            color: #f85149 !important;
+            text-shadow: 0 0 10px #f85149;
+        }
+        
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: #58a6ff;
+            box-shadow: 0 0 10px #58a6ff;
+            border-radius: 4px;
+            transition: width 0.4s ease-in-out;
+        }
+
+        #question-text {
+            transition: opacity 0.4s ease-in-out;
+            font-family: 'Roboto Mono', monospace;
+        }
+        
+        #timer {
+            font-family: 'Roboto Mono', monospace;
+            text-shadow: 0 0 8px #58a6ff;
+        }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 text-gray-200">
+
+    <div class="quiz-app-container w-full max-w-2xl mx-auto">
+        <div id="start-screen" class="dark-container text-center p-8">
+            <h1 class="text-4xl font-bold mb-4 text-white">CodeKuizr</h1>
+            <p class="text-lg text-gray-400 mb-8">Select a category to begin the simulation.</p>
+            <div id="category-selection" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Category buttons will be inserted here -->
+            </div>
+        </div>
+
+        <div id="settings-screen" class="hidden">
+            <div class="dark-container p-8 text-center">
+                <h2 class="text-3xl font-bold text-white mb-6">Quiz Settings</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label for="num-questions" class="block mb-3 text-lg text-gray-300">Number of Questions:</label>
+                        <div id="num-questions-group" class="setting-group flex justify-center gap-2">
+                            <button data-value="10" class="setting-btn active">10</button>
+                            <button data-value="20" class="setting-btn">20</button>
+                            <button data-value="40" class="setting-btn">40</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="time-limit" class="block mb-3 text-lg text-gray-300">Time per Question:</label>
+                        <div id="time-limit-group" class="setting-group flex justify-center gap-2 flex-wrap">
+                            <button data-value="15" class="setting-btn active">15s</button>
+                            <button data-value="30" class="setting-btn">30s</button>
+                            <button data-value="60" class="setting-btn">60s</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <button id="back-to-categories-btn" class="control-btn w-full font-bold py-3 px-6 rounded-lg">Back</button>
+                    <button id="start-quiz-btn" class="control-btn w-full font-bold py-3 px-6 rounded-lg">Start Quiz</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="dark-container p-6 md:p-8">
+                <!-- Progress Bar -->
+                <div class="progress-bar-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+
+                <!-- Header -->
+                 <div class="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+                    <div>
+                        <h2 id="quiz-category-title" class="text-2xl font-bold text-white"></h2>
+                        <p class="text-sm text-gray-400">Question <span id="question-number"></span>/<span id="total-questions"></span></p>
+                    </div>
+                    <div class="text-right">
+                         <div id="score-display" class="text-xl font-semibold text-white">Score: <span id="score">0</span></div>
+                         <div id="timer" class="text-lg text-blue-400">Time: <span id="time-left">15</span></div>
+                    </div>
+                </div>
+
+                <!-- Question -->
+                <div id="question-container" class="mb-6 min-h-[96px] flex items-center justify-center">
+                    <p id="question-text" class="text-xl md:text-2xl font-medium text-center text-white"></p>
+                </div>
+
+                <!-- Answers -->
+                <div id="answer-buttons" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                
+                <!-- Feedback -->
+                <div id="feedback" class="mt-6 text-center text-lg font-medium h-8"></div>
+
+                <!-- Controls -->
+                <div class="mt-6 flex justify-between items-center">
+                    <button id="back-to-menu-btn" class="text-gray-400 hover:text-white font-semibold py-2 px-4 rounded-lg transition duration-300">Back to Menu</button>
+                    <button id="next-btn" class="w-1/2 font-bold py-3 px-6 rounded-lg hidden">Next Question</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden text-center p-8 dark-container">
+            <h2 class="text-4xl font-bold mb-4 text-white">Quiz Complete!</h2>
+            <p class="text-2xl text-gray-300 mb-2">Your Final Score:</p>
+            <p id="final-score" class="text-6xl font-extrabold text-white mb-8"></p>
+            <p id="result-message" class="text-xl text-gray-400 mb-8"></p>
+            <button id="restart-btn" class="w-full sm:w-auto font-bold py-3 px-8 rounded-lg text-xl shadow-md transition duration-300 ease-in-out transform hover:scale-105">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = {
+            "Python": [
+                { question: "Who developed Python?", answers: [{ text: "Dennis Ritchie", correct: false }, { text: "Guido van Rossum", correct: true }, { text: "James Gosling", correct: false }, { text: "Bjarne Stroustrup", correct: false }] },
+                { question: "Python is:", answers: [{ text: "Compiled language", correct: false }, { text: "Interpreted language", correct: true }, { text: "Assembly language", correct: false }, { text: "Machine language", correct: false }] },
+                { question: "Which of these is a valid variable name?", answers: [{ text: "1variable", correct: false }, { text: "variable_1", correct: true }, { text: "variable-1", correct: false }, { text: "variable 1", correct: false }] },
+                { question: "Output: print(2 + 3 * 4)", answers: [{ text: "20", correct: false }, { text: "14", correct: true }, { text: "24", correct: false }, { text: "12", correct: false }] },
+                { question: "Output: print(2 ** 3 ** 2)", answers: [{ text: "64", correct: false }, { text: "512", correct: true }, { text: "729", correct: false }, { text: "256", correct: false }] },
+                { question: "Which is immutable?", answers: [{ text: "List", correct: false }, { text: "Tuple", correct: true }, { text: "Set", correct: false }, { text: "Dictionary", correct: false }] },
+                { question: "How to write a single-line comment?", answers: [{ text: "/* comment */", correct: false }, { text: "# comment", correct: true }, { text: "<!-- comment -->", correct: false }, { text: "// comment", correct: false }] },
+                { question: "Output: bool(\"\")", answers: [{ text: "True", correct: false }, { text: "False", correct: true }, { text: "Error", correct: false }, { text: "None", correct: false }] },
+                { question: "Swap two variables a and b in one line:", answers: [{ text: "a = b; b = a", correct: false }, { text: "a, b = b, a", correct: true }, { text: "swap(a, b)", correct: false }, { text: "temp = a; a = b; b = temp", correct: false }] },
+                { question: "Difference between = and ==:", answers: [{ text: "Both assign value", correct: false }, { text: "= assigns, == compares", correct: true }, { text: "Both compare", correct: false }, { text: "None", correct: false }] },
+                { question: "Output: \"Python\"[::-1]", answers: [{ text: "nohtyP", correct: true }, { text: "Python", correct: false }, { text: "nohtyp", correct: false }, { text: "Error", correct: false }] },
+                { question: "Convert string \"123\" to integer:", answers: [{ text: "int(\"123\")", correct: true }, { text: "str(123)", correct: false }, { text: "float(\"123\")", correct: false }, { text: "eval(\"123\")", correct: false }] },
+                { question: "Which is mutable?", answers: [{ text: "String", correct: false }, { text: "List", correct: true }, { text: "Tuple", correct: false }, { text: "FrozenSet", correct: false }] },
+                { question: "Output: type(3.14)", answers: [{ text: "int", correct: false }, { text: "float", correct: true }, { text: "complex", correct: false }, { text: "double", correct: false }] },
+                { question: "How to get Python version?", answers: [{ text: "python --version", correct: true }, { text: "python -v", correct: false }, { text: "python getversion()", correct: false }, { text: "version()", correct: false }] },
+                { question: "Keyword in Python:", answers: [{ text: "variable", correct: false }, { text: "if", correct: true }, { text: "function", correct: false }, { text: "loop", correct: false }] },
+                { question: "Output: 5 / 2", answers: [{ text: "2", correct: false }, { text: "2.5", correct: true }, { text: "2.0", correct: false }, { text: "3", correct: false }] },
+                { question: "Output: 5 // 2", answers: [{ text: "2", correct: true }, { text: "2.5", correct: false }, { text: "3", correct: false }, { text: "0", correct: false }] },
+                { question: "Output: 7 % 3", answers: [{ text: "1", correct: true }, { text: "2", correct: false }, { text: "0", correct: false }, { text: "3", correct: false }] },
+                { question: "Which is correct multi-line comment?", answers: [{ text: "\"\"\" Comment \"\"\"", correct: true }, { text: "// Comment", correct: false }, { text: "# Comment", correct: false }, { text: "/* Comment */", correct: false }] },
+                { question: "Output: type(10)", answers: [{ text: "int", correct: true }, { text: "float", correct: false }, { text: "str", correct: false }, { text: "bool", correct: false }] },
+                { question: "Output: 5 == 5.0", answers: [{ text: "True", correct: true }, { text: "False", correct: false }, { text: "Error", correct: false }, { text: "None", correct: false }] },
+                { question: "Output: 5 != 5", answers: [{ text: "True", correct: false }, { text: "False", correct: true }, { text: "0", correct: false }, { text: "None", correct: false }] },
+                { question: "Output: \"a\" * 3", answers: [{ text: "aaa", correct: true }, { text: "a3", correct: false }, { text: "Error", correct: false }, { text: "a a a", correct: false }] },
+                { question: "Output: len([1,2,3])", answers: [{ text: "2", correct: false }, { text: "3", correct: true }, { text: "4", correct: false }, { text: "Error", correct: false }] },
+                { question: "Output: type([1,2,3])", answers: [{ text: "list", correct: true }, { text: "tuple", correct: false }, { text: "set", correct: false }, { text: "dict", correct: false }] },
+                { question: "Output: type((1,2,3))", answers: [{ text: "list", correct: false }, { text: "tuple", correct: true }, { text: "set", correct: false }, { text: "dict", correct: false }] },
+                { question: "Output: type({1,2,3})", answers: [{ text: "list", correct: false }, { text: "tuple", correct: false }, { text: "set", correct: true }, { text: "dict", correct: false }] },
+                { question: "Output: type({\"a\":1})", answers: [{ text: "list", correct: false }, { text: "tuple", correct: false }, { text: "set", correct: false }, { text: "dict", correct: true }] },
+                { question: "Which of the following is a sequence type?", answers: [{ text: "list", correct: true }, { text: "dict", correct: false }, { text: "set", correct: false }, { text: "frozenset", correct: false }] },
+                { question: "Output: 'a' in 'apple'", answers: [{ text: "True", correct: true }, { text: "False", correct: false }, { text: "Error", correct: false }, { text: "None", correct: false }] },
+                { question: "Output: 'b' not in 'apple'", answers: [{ text: "True", correct: true }, { text: "False", correct: false }, { text: "Error", correct: false }, { text: "None", correct: false }] },
+                { question: "Output: min([3,1,4])", answers: [{ text: "1", correct: true }, { text: "3", correct: false }, { text: "4", correct: false }, { text: "Error", correct: false }] },
+                { question: "Output: max([3,1,4])", answers: [{ text: "1", correct: false }, { text: "3", correct: false }, { text: "4", correct: true }, { text: "Error", correct: false }] },
+                { question: "Output: sum([1,2,3])", answers: [{ text: "3", correct: false }, { text: "6", correct: true }, { text: "5", correct: false }, { text: "Error", correct: false }] },
+                { question: "How to convert a list to a tuple?", answers: [{ text: "tuple(list)", correct: true }, { text: "list(tuple)", correct: false }, { text: "set(list)", correct: false }, { text: "dict(list)", correct: false }] },
+                { question: "How to convert a tuple to a list?", answers: [{ text: "list(tuple)", correct: true }, { text: "tuple(list)", correct: false }, { text: "set(tuple)", correct: false }, { text: "dict(tuple)", correct: false }] },
+                { question: "Which of the following is mutable?", answers: [{ text: "String", correct: false }, { text: "List", correct: true }, { text: "Tuple", correct: false }, { text: "Int", correct: false }] },
+                { question: "Output: [1,2] + [3,4]", answers: [{ text: "[1,2,3,4]", correct: true }, { text: "[4,6]", correct: false }, { text: "[1,2]", correct: false }, { text: "Error", correct: false }] },
+                { question: "Output: [1]*3", answers: [{ text: "[1,2,3]", correct: false }, { text: "[1,1,1]", correct: true }, { text: "[3,3,3]", correct: false }, { text: "Error", correct: false }] },
+                { question: "How to start a for loop?", answers: [{ text: "for i in range(5):", correct: true }, { text: "for i = 0 to 5:", correct: false }, { text: "loop i in range(5)", correct: false }, { text: "while i in range(5):", correct: false }] },
+                { question: "How to start a while loop?", answers: [{ text: "while i < 5:", correct: true }, { text: "for i < 5:", correct: false }, { text: "loop while i<5:", correct: false }, { text: "do while i<5:", correct: false }] },
+                { question: "Which statement exits a loop?", answers: [{ text: "break", correct: true }, { text: "continue", correct: false }, { text: "pass", correct: false }, { text: "exit", correct: false }] },
+                { question: "Which statement skips the current iteration?", answers: [{ text: "break", correct: false }, { text: "continue", correct: true }, { text: "pass", correct: false }, { text: "exit", correct: false }] },
+                { question: "How to iterate dictionary keys?", answers: [{ text: "for key in dict:", correct: true }, { text: "for key in dict.values()", correct: false }, { text: "for key in dict.items()", correct: false }, { text: "for key in dict.keys():", correct: false }] },
+                { question: "Output: range(1,5)", answers: [{ text: "[1,2,3,4]", correct: true }, { text: "[1,2,3,4,5]", correct: false }, { text: "[0,1,2,3,4]", correct: false }, { text: "[2,3,4,5]", correct: false }] },
+                { question: "Output: list(range(1,6,2))", answers: [{ text: "[1,2,3,4,5]", correct: false }, { text: "[1,3,5]", correct: true }, { text: "[2,4,6]", correct: false }, { text: "[1,2,3]", correct: false }] },
+                { question: "Output: len(\"Python\")", answers: [{ text: "5", correct: false }, { text: "6", correct: true }, { text: "7", correct: false }, { text: "Error", correct: false }] },
+                { question: "Output: \"Py\" + \"thon\"", answers: [{ text: "Python", correct: true }, { text: "Py thon", correct: false }, { text: "Py+thon", correct: false }, { text: "Error", correct: false }] },
+                { question: "Output: \"Py\"*3", answers: [{ text: "Py3", correct: false }, { text: "PyPyPy", correct: true }, { text: "Py*3", correct: false }, { text: "Error", correct: false }] },
+                { question: "What is a function in Python?", answers: [{ text: "Block of code that runs automatically", correct: false }, { text: "Block of code that performs a task", correct: true }, { text: "Variable type", correct: false }, { text: "Loop type", correct: false }] },
+                { question: "How do you define a function in Python?", answers: [{ text: "function myFunc():", correct: false }, { text: "def myFunc():", correct: true }, { text: "func myFunc():", correct: false }, { text: "define myFunc():", correct: false }] },
+                { question: "Which keyword is used to return a value from a function?", answers: [{ text: "yield", correct: false }, { text: "return", correct: true }, { text: "break", correct: false }, { text: "continue", correct: false }] },
+                { question: "What is a lambda function?", answers: [{ text: "A named function", correct: false }, { text: "An anonymous function", correct: true }, { text: "A recursive function", correct: false }, { text: "A generator", correct: false }] },
+                { question: "How do you call a function in Python?", answers: [{ text: "call myFunc()", correct: false }, { text: "myFunc()", correct: true }, { text: "run myFunc", correct: false }, { text: "execute myFunc", correct: false }] },
+                { question: "Which of these is a valid argument type?", answers: [{ text: "Positional", correct: false }, { text: "Keyword", correct: false }, { text: "Default", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which operator is used for exponentiation?", answers: [{ text: "^", correct: false }, { text: "**", correct: true }, { text: "%", correct: false }, { text: "//", correct: false }] },
+                { question: "What is the output of bool(0)?", answers: [{ text: "True", correct: false }, { text: "False", correct: true }, { text: "0", correct: false }, { text: "None", correct: false }] },
+                { question: "What is the output of bool([])?", answers: [{ text: "True", correct: false }, { text: "False", correct: true }, { text: "[]", correct: false }, { text: "None", correct: false }] },
+                { question: "How do you create a list?", answers: [{ text: "list = {}", correct: false }, { text: "list = []", correct: true }, { text: "list = ()", correct: false }, { text: "list = set()", correct: false }] },
+                { question: "How do you access the first element of a list lst?", answers: [{ text: "lst[0]", correct: true }, { text: "lst[1]", correct: false }, { text: "lst[-1]", correct: false }, { text: "lst[first]", correct: false }] },
+                { question: "How do you add an element to a list?", answers: [{ text: "list.add(x)", correct: false }, { text: "list.append(x)", correct: true }, { text: "list.insert(x)", correct: false }, { text: "list.put(x)", correct: false }] },
+                { question: "How do you remove an element from a list by value?", answers: [{ text: "remove()", correct: true }, { text: "pop()", correct: false }, { text: "del", correct: false }, { text: "discard()", correct: false }] },
+                { question: "How do you remove an element from a list by index?", answers: [{ text: "remove()", correct: false }, { text: "pop() or del", correct: true }, { text: "discard()", correct: false }, { text: "slice()", correct: false }] },
+                { question: "Which of these data types is immutable?", answers: [{ text: "List", correct: false }, { text: "Tuple", correct: true }, { text: "Set", correct: false }, { text: "Dictionary", correct: false }] },
+                { question: "Which of these is a Python set method?", answers: [{ text: "add()", correct: true }, { text: "append()", correct: false }, { text: "insert()", correct: false }, { text: "pop(index)", correct: false }] },
+                { question: "How do you merge two dictionaries d1 and d2?", answers: [{ text: "d1 + d2", correct: false }, { text: "d1.update(d2)", correct: true }, { text: "d1.merge(d2)", correct: false }, { text: "merge(d1,d2)", correct: false }] },
+                { question: "What is the output of len(\"Python\")?", answers: [{ text: "5", correct: false }, { text: "6", correct: true }, { text: "7", correct: false }, { text: "Error", correct: false }] },
+                { question: "What is slicing in Python?", answers: [{ text: "Dividing a string", correct: false }, { text: "Extracting parts of a sequence", correct: true }, { text: "Copying a list", correct: false }, { text: "Sorting a list", correct: false }] },
+                { question: "What is the output of \"Python\"[1:4]?", answers: [{ text: "Pyt", correct: false }, { text: "yth", correct: true }, { text: "ytho", correct: false }, { text: "tho", correct: false }] },
+                { question: "Which of these loops is used to iterate over sequences?", answers: [{ text: "for", correct: true }, { text: "while", correct: false }, { text: "do-while", correct: false }, { text: "loop", correct: false }] },
+                { question: "Which statement exits a loop completely?", answers: [{ text: "break", correct: true }, { text: "continue", correct: false }, { text: "pass", correct: false }, { text: "exit", correct: false }] },
+                { question: "Which statement skips the current iteration?", answers: [{ text: "break", correct: false }, { text: "continue", correct: true }, { text: "pass", correct: false }, { text: "exit", correct: false }] },
+                { question: "What is the output of range(5)?", answers: [{ text: "0 1 2 3 4", correct: true }, { text: "1 2 3 4 5", correct: false }, { text: "0 1 2 3 4 5", correct: false }, { text: "Error", correct: false }] },
+                { question: "How do you iterate through dictionary keys?", answers: [{ text: "for key in dict.keys():", correct: true }, { text: "for key in dict.values():", correct: false }, { text: "for key in dict.items():", correct: false }, { text: "for key in dict:", correct: false }] },
+                { question: "Which function is used to get the type of a variable?", answers: [{ text: "type()", correct: true }, { text: "typeof()", correct: false }, { text: "datatype()", correct: false }, { text: "class()", correct: false }] },
+                { question: "Which keyword is used to handle exceptions?", answers: [{ text: "try", correct: true }, { text: "catch", correct: false }, { text: "handle", correct: false }, { text: "except", correct: false }] },
+                { question: "Which keyword is used to define a class?", answers: [{ text: "class", correct: true }, { text: "def", correct: false }, { text: "object", correct: false }, { text: "struct", correct: false }] },
+                { question: "Which keyword is used to inherit a class?", answers: [{ text: "super", correct: false }, { text: "extends", correct: false }, { text: "class", correct: false }, { text: "className(BaseClass)", correct: true }] },
+                { question: "What does __init__() do?", answers: [{ text: "Initializes a module", correct: false }, { text: "Constructor of a class", correct: true }, { text: "Deletes an object", correct: false }, { text: "Destructor", correct: false }] },
+                { question: "Which of these is used to access instance variables?", answers: [{ text: "this", correct: false }, { text: "self", correct: true }, { text: "super", correct: false }, { text: "me", correct: false }] },
+                { question: "Which of these is used to import a module?", answers: [{ text: "import", correct: true }, { text: "include", correct: false }, { text: "require", correct: false }, { text: "module", correct: false }] },
+                { question: "How do you import a specific function from a module?", answers: [{ text: "import func from module", correct: false }, { text: "from module import func", correct: true }, { text: "module import func", correct: false }, { text: "require func from module", correct: false }] },
+                { question: "Which module is used to generate random numbers?", answers: [{ text: "math", correct: false }, { text: "random", correct: true }, { text: "os", correct: false }, { text: "sys", correct: false }] },
+                { question: "Which module is used for operating system operations?", answers: [{ text: "os", correct: true }, { text: "sys", correct: false }, { text: "random", correct: false }, { text: "math", correct: false }] },
+                { question: "Which method opens a file for reading?", answers: [{ text: "open(file,'w')", correct: false }, { text: "open(file,'r')", correct: true }, { text: "open(file,'a')", correct: false }, { text: "open(file,'x')", correct: false }] },
+                { question: "Which method opens a file for writing (overwrite)?", answers: [{ text: "open(file,'w')", correct: true }, { text: "open(file,'r')", correct: false }, { text: "open(file,'a')", correct: false }, { text: "open(file,'x')", correct: false }] },
+                { question: "Which method opens a file for appending?", answers: [{ text: "open(file,'w')", correct: false }, { text: "open(file,'r')", correct: false }, { text: "open(file,'a')", correct: true }, { text: "open(file,'x')", correct: false }] },
+                { question: "Which method reads entire file content?", answers: [{ text: "read()", correct: true }, { text: "readline()", correct: false }, { text: "readlines()", correct: false }, { text: "readfile()", correct: false }] },
+                { question: "Which method reads a single line from a file?", answers: [{ text: "read()", correct: false }, { text: "readline()", correct: true }, { text: "readlines()", correct: false }, { text: "readfile()", correct: false }] },
+                { question: "How do you handle exceptions in Python?", answers: [{ text: "try-except", correct: true }, { text: "catch-try", correct: false }, { text: "handle-except", correct: false }, { text: "error-try", correct: false }] },
+                { question: "Which exception is raised when dividing by zero?", answers: [{ text: "ValueError", correct: false }, { text: "ZeroDivisionError", correct: true }, { text: "TypeError", correct: false }, { text: "IndexError", correct: false }] },
+                { question: "Which exception is raised for invalid type operations?", answers: [{ text: "ValueError", correct: false }, { text: "ZeroDivisionError", correct: false }, { text: "TypeError", correct: true }, { text: "IndexError", correct: false }] },
+                { question: "Which exception is raised for invalid index access?", answers: [{ text: "ValueError", correct: false }, { text: "ZeroDivisionError", correct: false }, { text: "TypeError", correct: false }, { text: "IndexError", correct: true }] },
+                { question: "Which exception is raised for missing dictionary key?", answers: [{ text: "KeyError", correct: true }, { text: "IndexError", correct: false }, { text: "NameError", correct: false }, { text: "TypeError", correct: false }] },
+                { question: "Which of these is a correct try-except block?", answers: [{ text: "try: ... except: ...", correct: true }, { text: "try: ... handle: ...", correct: false }, { text: "catch: ...", correct: false }, { text: "error: ...", correct: false }] },
+                { question: "Which of these is used to raise exceptions?", answers: [{ text: "throw", correct: false }, { text: "raise", correct: true }, { text: "error", correct: false }, { text: "except", correct: false }] },
+                { question: "What is inheritance in Python?", answers: [{ text: "Accessing methods of another class", correct: true }, { text: "Defining variables", correct: false }, { text: "Using loops", correct: false }, { text: "Handling exceptions", correct: false }] },
+                { question: "Which type of inheritance allows multiple parent classes?", answers: [{ text: "Single", correct: false }, { text: "Multiple", correct: true }, { text: "Multi-level", correct: false }, { text: "Hierarchical", correct: false }] },
+                { question: "What is polymorphism?", answers: [{ text: "One function multiple forms", correct: true }, { text: "Class inheritance", correct: false }, { text: "Variable type", correct: false }, { text: "File handling", correct: false }] },
+                { question: "What is encapsulation?", answers: [{ text: "Hiding data using private variables", correct: true }, { text: "Multiple inheritance", correct: false }, { text: "Function overloading", correct: false }, { text: "Looping", correct: false }] },
+                { question: "Which of these is a Python private variable?", answers: [{ text: "_var", correct: false }, { text: "__var", correct: true }, { text: "var_", correct: false }, { text: "var__", correct: false }] },
+                { question: "Which of these is a Python protected variable?", answers: [{ text: "_var", correct: true }, { text: "__var", correct: false }, { text: "var_", correct: false }, { text: "var__", correct: false }] },
+                { question: "Which method deletes an object?", answers: [{ text: "__init__", correct: false }, { text: "__del__", correct: true }, { text: "delete()", correct: false }, { text: "remove()", correct: false }] },
+                { question: "Which of these is used to access parent class?", answers: [{ text: "super()", correct: true }, { text: "parent()", correct: false }, { text: "base()", correct: false }, { text: "parent", correct: false }] },
+                { question: "Which keyword defines an abstract method?", answers: [{ text: "abstract", correct: false }, { text: "@abstractmethod", correct: true }, { text: "virtual", correct: false }, { text: "def", correct: false }] },
+                { question: "Which function converts a string to an integer?", answers: [{ text: "int()", correct: true }, { text: "str()", correct: false }, { text: "float()", correct: false }, { text: "eval()", correct: false }] },
+                { question: "Which function converts an integer to string?", answers: [{ text: "str()", correct: true }, { text: "int()", correct: false }, { text: "float()", correct: false }, { text: "eval()", correct: false }] },
+                { question: "Which function converts a number to float?", answers: [{ text: "float()", correct: true }, { text: "int()", correct: false }, { text: "str()", correct: false }, { text: "eval()", correct: false }] },
+                { question: "Which function evaluates a string expression?", answers: [{ text: "eval()", correct: true }, { text: "int()", correct: false }, { text: "str()", correct: false }, { text: "float()", correct: false }] },
+                { question: "What does dir() do?", answers: [{ text: "Lists all attributes of an object", correct: true }, { text: "Deletes a file", correct: false }, { text: "Imports a module", correct: false }, { text: "Exits Python", correct: false }] },
+                { question: "What does help() do?", answers: [{ text: "Shows documentation", correct: true }, { text: "Deletes file", correct: false }, { text: "Lists modules", correct: false }, { text: "Imports module", correct: false }] },
+                { question: "What does id() return?", answers: [{ text: "Value of variable", correct: false }, { text: "Memory address", correct: true }, { text: "Type", correct: false }, { text: "None", correct: false }] },
+                { question: "Which function returns the length of an object?", answers: [{ text: "size()", correct: false }, { text: "len()", correct: true }, { text: "length()", correct: false }, { text: "count()", correct: false }] },
+                { question: "Which of these converts a list to a set?", answers: [{ text: "set(list)", correct: true }, { text: "list(set)", correct: false }, { text: "tuple(list)", correct: false }, { text: "dict(list)", correct: false }] },
+                { question: "Which of these converts a set to a list?", answers: [{ text: "set(list)", correct: false }, { text: "list(set)", correct: true }, { text: "tuple(set)", correct: false }, { text: "dict(set)", correct: false }] },
+                { question: "Which of these is used for formatted string?", answers: [{ text: "%s", correct: true }, { text: "$s", correct: false }, { text: "@s", correct: false }, { text: "#s", correct: false }] },
+                { question: "Which of these formats integer in string?", answers: [{ text: "%d", correct: true }, { text: "%s", correct: false }, { text: "%f", correct: false }, { text: "%i", correct: false }] },
+                { question: "Which of these formats float in string?", answers: [{ text: "%d", correct: false }, { text: "%s", correct: false }, { text: "%f", correct: true }, { text: "%i", correct: false }] },
+                { question: "Which of these is used for string interpolation in Python 3.6+?", answers: [{ text: "f\"\"", correct: true }, { text: "\"\"", correct: false }, { text: "%\"\"", correct: false }, { text: "format(\"\")", correct: false }] }
+            ],
+            "C++": [
+                { question: "Who developed C++?", answers: [{ text: "Dennis Ritchie", correct: false }, { text: "Bjarne Stroustrup", correct: true }, { text: "James Gosling", correct: false }, { text: "Guido van Rossum", correct: false }] },
+                { question: "C++ is a:", answers: [{ text: "High-level language", correct: false }, { text: "Object-oriented language", correct: false }, { text: "Both a and b", correct: true }, { text: "Assembly language", correct: false }] },
+                { question: "Which file extension is used for C++ source files?", answers: [{ text: ".c", correct: false }, { text: ".cpp", correct: true }, { text: ".java", correct: false }, { text: ".py", correct: false }] },
+                { question: "What is the default access specifier for class members?", answers: [{ text: "public", correct: false }, { text: "private", correct: true }, { text: "protected", correct: false }, { text: "none", correct: false }] },
+                { question: "What is the default access specifier for struct members?", answers: [{ text: "public", correct: true }, { text: "private", correct: false }, { text: "protected", correct: false }, { text: "none", correct: false }] },
+                { question: "Which operator is used to access members of a class through an object?", answers: [{ text: ".", correct: true }, { text: "->", correct: false }, { text: "::", correct: false }, { text: "*", correct: false }] },
+                { question: "Which operator is used to access members of a class through a pointer?", answers: [{ text: ".", correct: false }, { text: "->", correct: true }, { text: "::", correct: false }, { text: "*", correct: false }] },
+                { question: "What is the size of int on most compilers?", answers: [{ text: "2 bytes", correct: false }, { text: "4 bytes", correct: true }, { text: "8 bytes", correct: false }, { text: "Depends on compiler", correct: false }] },
+                { question: "Which of these is a valid C++ identifier?", answers: [{ text: "2variable", correct: false }, { text: "variable_2", correct: true }, { text: "variable-2", correct: false }, { text: "variable 2", correct: false }] },
+                { question: "How do you write a single-line comment in C++?", answers: [{ text: "# comment", correct: false }, { text: "/* comment */", correct: false }, { text: "// comment", correct: true }, { text: "<!-- comment -->", correct: false }] },
+                { question: "Which header file is required for cout?", answers: [{ text: "<cstdio>", correct: false }, { text: "<iostream>", correct: true }, { text: "<stdio.h>", correct: false }, { text: "<ostream>", correct: false }] },
+                { question: "Which keyword is used to define a type-safe constant?", answers: [{ text: "final", correct: false }, { text: "const", correct: true }, { text: "constant", correct: false }, { text: "#define", correct: false }] },
+                { question: "Which of these is used to define a preprocessor macro?", answers: [{ text: "const", correct: false }, { text: "#define", correct: true }, { text: "macro", correct: false }, { text: "define", correct: false }] },
+                { question: "Which of these is a valid integer literal?", answers: [{ text: "12.5", correct: false }, { text: "0x1A", correct: true }, { text: "\"12\"", correct: false }, { text: "0b2", correct: false }] },
+                { question: "Which of these is a valid float literal?", answers: [{ text: "12.5", correct: true }, { text: "12", correct: false }, { text: "0x1A", correct: false }, { text: "1e", correct: false }] },
+                { question: "Which of these is used for type casting in C++?", answers: [{ text: "int()", correct: false }, { text: "(int)", correct: false }, { text: "static_cast<int>()", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "What is the default return type of a function if none is specified in C++?", answers: [{ text: "int", correct: true }, { text: "void", correct: false }, { text: "float", correct: false }, { text: "None", correct: false }] },
+                { question: "Which of these is the correct syntax for main function?", answers: [{ text: "void main()", correct: false }, { text: "int main()", correct: true }, { text: "main()", correct: false }, { text: "int Main()", correct: false }] },
+                { question: "What is the output of cout << \"Hello\" << \"World\";?", answers: [{ text: "Hello World", correct: false }, { text: "HelloWorld", correct: true }, { text: "Hello+World", correct: false }, { text: "Error", correct: false }] },
+                { question: "Which of these is used to include a user-defined header file?", answers: [{ text: "#include <file>", correct: false }, { text: "#include \"file\"", correct: true }, { text: "#import \"file\"", correct: false }, { text: "import file", correct: false }] },
+                { question: "What is the output of sizeof(char)?", answers: [{ text: "1", correct: true }, { text: "2", correct: false }, { text: "4", correct: false }, { text: "8", correct: false }] },
+                { question: "Which of these is a valid boolean value in C++?", answers: [{ text: "true", correct: false }, { text: "false", correct: false }, { text: "TRUE", correct: false }, { text: "Both a and b", correct: true }] },
+                { question: "Which of these is used to terminate a loop immediately?", answers: [{ text: "exit()", correct: false }, { text: "break", correct: true }, { text: "continue", correct: false }, { text: "return", correct: false }] },
+                { question: "Which of these is used to skip the current iteration?", answers: [{ text: "exit()", correct: false }, { text: "break", correct: false }, { text: "continue", correct: true }, { text: "return", correct: false }] },
+                { question: "Which of these is a conditional operator?", answers: [{ text: "? :", correct: true }, { text: "&&", correct: false }, { text: "||", correct: false }, { text: "==", correct: false }] },
+                { question: "Which of these is used for logical AND?", answers: [{ text: "&", correct: false }, { text: "&&", correct: true }, { text: "|", correct: false }, { text: "||", correct: false }] },
+                { question: "Which of these is used for logical OR?", answers: [{ text: "&", correct: false }, { text: "&&", correct: false }, { text: "|", correct: false }, { text: "||", correct: true }] },
+                { question: "Which of these is used for equality comparison?", answers: [{ text: "=", correct: false }, { text: "==", correct: true }, { text: "!=", correct: false }, { text: "===", correct: false }] },
+                { question: "Which of these is used for assignment?", answers: [{ text: "=", correct: true }, { text: "==", correct: false }, { text: "!=", correct: false }, { text: ":=", correct: false }] },
+                { question: "Which of these is a valid C++ keyword?", answers: [{ text: "public", correct: true }, { text: "integer", correct: false }, { text: "main", correct: false }, { text: "import", correct: false }] },
+                { question: "Which of these is a loop that executes at least once?", answers: [{ text: "for", correct: false }, { text: "while", correct: false }, { text: "do-while", correct: true }, { text: "foreach", correct: false }] },
+                { question: "Which of these is used for single-line input?", answers: [{ text: "scanf", correct: false }, { text: "cin", correct: true }, { text: "getline", correct: false }, { text: "input", correct: false }] },
+                { question: "Which of these is used for single-line output?", answers: [{ text: "printf", correct: false }, { text: "cout", correct: true }, { text: "print", correct: false }, { text: "output", correct: false }] },
+                { question: "Which of these is used to read a line of text?", answers: [{ text: "cin", correct: false }, { text: "getline", correct: true }, { text: "scanf", correct: false }, { text: "read", correct: false }] },
+                { question: "Which of these is the correct way to declare an array of 5 integers?", answers: [{ text: "int arr[5];", correct: true }, { text: "int arr();", correct: false }, { text: "int arr{};", correct: false }, { text: "int arr;", correct: false }] },
+                { question: "Which of these accesses the third element of array arr?", answers: [{ text: "arr[2]", correct: true }, { text: "arr[3]", correct: false }, { text: "arr(2)", correct: false }, { text: "arr{2}", correct: false }] },
+                { question: "Which of these is a valid string initialization in C++?", answers: [{ text: "char str[5] = \"Hi\";", correct: true }, { text: "string str = 'Hi';", correct: false }, { text: "string str = Hi;", correct: false }, { text: "char str = \"Hi\";", correct: false }] },
+                { question: "Which of these is a valid pointer declaration?", answers: [{ text: "int* ptr;", correct: true }, { text: "int ptr*;", correct: false }, { text: "ptr int*;", correct: false }, { text: "*int ptr;", correct: false }] },
+                { question: "Which operator is used to get the value pointed by a pointer?", answers: [{ text: "&", correct: false }, { text: "*", correct: true }, { text: "->", correct: false }, { text: ".", correct: false }] },
+                { question: "Which operator is used to get the address of a variable?", answers: [{ text: "&", correct: true }, { text: "*", correct: false }, { text: "->", correct: false }, { text: "%", correct: false }] },
+                { question: "Which of these is correct syntax for reference variable?", answers: [{ text: "int &ref = x;", correct: true }, { text: "int ref = &x;", correct: false }, { text: "int ref & = x;", correct: false }, { text: "int &ref = &x;", correct: false }] },
+                { question: "Which of these is used for dynamic memory allocation?", answers: [{ text: "malloc", correct: false }, { text: "new", correct: true }, { text: "alloc", correct: false }, { text: "calloc", correct: false }] },
+                { question: "Which of these is used to deallocate memory?", answers: [{ text: "delete", correct: true }, { text: "free", correct: false }, { text: "remove", correct: false }, { text: "del", correct: false }] },
+                { question: "Which of these is the base class of all C++ classes?", answers: [{ text: "Object", correct: false }, { text: "Class", correct: false }, { text: "Base", correct: false }, { text: "None", correct: true }] },
+                { question: "Which of these is used to inherit publicly?", answers: [{ text: "class B : public A", correct: true }, { text: "class B : private A", correct: false }, { text: "class B : protected A", correct: false }, { text: "class B(A)", correct: false }] },
+                { question: "Which of these is the constructor name of class A?", answers: [{ text: "constructor", correct: false }, { text: "A", correct: true }, { text: "_init_", correct: false }, { text: "init", correct: false }] },
+                { question: "Which of these is the destructor name of class A?", answers: [{ text: "~A", correct: true }, { text: "A", correct: false }, { text: "delete", correct: false }, { text: "destroy", correct: false }] },
+                { question: "Which of these is function overloading?", answers: [{ text: "Same function name with different parameters", correct: true }, { text: "Different function names", correct: false }, { text: "Same function name with same parameters", correct: false }, { text: "None", correct: false }] },
+                { question: "Which of these is operator overloading?", answers: [{ text: "Redefining operator for objects", correct: true }, { text: "Redefining function", correct: false }, { text: "Redefining variable", correct: false }, { text: "None", correct: false }] },
+                { question: "Which of these is an inline function?", answers: [{ text: "Declared with inline keyword", correct: true }, { text: "Declared with const", correct: false }, { text: "Declared with static", correct: false }, { text: "Declared with virtual", correct: false }] },
+                { question: "Which of these is a virtual function?", answers: [{ text: "Declared with virtual keyword", correct: true }, { text: "Declared with inline", correct: false }, { text: "Declared with static", correct: false }, { text: "Declared with const", correct: false }] },
+                { question: "Which of these is a pure virtual function?", answers: [{ text: "virtual void func() = 0;", correct: true }, { text: "virtual void func();", correct: false }, { text: "void func() = 0;", correct: false }, { text: "inline void func() = 0;", correct: false }] },
+                { question: "Which of these is multiple inheritance?", answers: [{ text: "Class derived from more than one base class", correct: true }, { text: "Class derived from single base class", correct: false }, { text: "Class calling multiple functions", correct: false }, { text: "None", correct: false }] },
+                { question: "Which of these is friend function?", answers: [{ text: "Function defined inside class", correct: false }, { text: "Function declared with friend keyword", correct: true }, { text: "Function private to class", correct: false }, { text: "Function virtual", correct: false }] },
+                { question: "Which of these is a template in C++?", answers: [{ text: "Used for generic programming", correct: true }, { text: "Used for inheritance", correct: false }, { text: "Used for exception", correct: false }, { text: "Used for pointer", correct: false }] },
+                { question: "Which of these is the syntax for class template?", answers: [{ text: "template <class T> class A {};", correct: true }, { text: "template class T {};", correct: false }, { text: "template T class {};", correct: false }, { text: "template <T> class A {};", correct: false }] },
+                { question: "Which of these is the syntax for function template?", answers: [{ text: "template <class T> T func(T a);", correct: true }, { text: "func<T>(T a);", correct: false }, { text: "template func(T a);", correct: false }, { text: "template func<T>(a);", correct: false }] },
+                { question: "Which of these is used for exception handling?", answers: [{ text: "try, catch, throw", correct: true }, { text: "if, else", correct: false }, { text: "goto", correct: false }, { text: "break, continue", correct: false }] },
+                { question: "Which of these is used to throw an exception?", answers: [{ text: "raise", correct: false }, { text: "throw", correct: true }, { text: "error", correct: false }, { text: "catch", correct: false }] },
+                { question: "Which of these catches exceptions?", answers: [{ text: "try", correct: false }, { text: "throw", correct: false }, { text: "catch", correct: true }, { text: "error", correct: false }] },
+                { question: "Which of these is a standard exception class?", answers: [{ text: "logic_error", correct: false }, { text: "runtime_error", correct: false }, { text: "exception", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which of these is the correct syntax for namespace?", answers: [{ text: "namespace std { }", correct: true }, { text: "namespace std;", correct: false }, { text: "using namespace std", correct: false }, { text: "using namespace", correct: false }] },
+                { question: "Which of these is used to access namespace members?", answers: [{ text: "::", correct: true }, { text: ".", correct: false }, { text: "->", correct: false }, { text: "&", correct: false }] },
+                { question: "Which of these is used to define a pointer to a member function?", answers: [{ text: "void (ClassName::*ptr)()", correct: true }, { text: "void *ptr()", correct: false }, { text: "void (*ptr)()", correct: false }, { text: "void ptr()*", correct: false }] },
+                { question: "Which of these is used for type-safe casting?", answers: [{ text: "static_cast", correct: false }, { text: "dynamic_cast", correct: false }, { text: "const_cast", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which of these is dynamic_cast used for?", answers: [{ text: "Downcasting", correct: true }, { text: "Upcasting", correct: false }, { text: "Casting int to float", correct: false }, { text: "None", correct: false }] },
+                { question: "Which of these is const_cast used for?", answers: [{ text: "Remove const qualifier", correct: true }, { text: "Add const qualifier", correct: false }, { text: "Downcasting", correct: false }, { text: "Upcasting", correct: false }] },
+                { question: "Which of these is reinterpret_cast used for?", answers: [{ text: "Low-level casting", correct: true }, { text: "High-level casting", correct: false }, { text: "Convert int to float", correct: false }, { text: "Remove const", correct: false }] },
+                { question: "Which of these is static_cast used for?", answers: [{ text: "Compile-time casting", correct: true }, { text: "Run-time casting", correct: false }, { text: "Low-level casting", correct: false }, { text: "None", correct: false }] },
+                { question: "Which statement is typically used to indicate successful execution from the main function?", answers: [{ text: "return 0;", correct: true }, { text: "exit(0);", correct: false }, { text: "break;", correct: false }, { text: "continue;", correct: false }] },
+                { question: "Which of these is correct syntax for dynamic array allocation?", answers: [{ text: "int *arr = new int[5];", correct: true }, { text: "int arr = new int[5];", correct: false }, { text: "int arr[5] = new int;", correct: false }, { text: "int arr[] = new int[];", correct: false }] },
+                { question: "Which of these is used to deallocate dynamic array?", answers: [{ text: "delete arr;", correct: false }, { text: "delete[] arr;", correct: true }, { text: "free(arr);", correct: false }, { text: "remove(arr);", correct: false }] },
+                { question: "Which of these is used to get the length of a string?", answers: [{ text: "str.length()", correct: false }, { text: "str.size()", correct: false }, { text: "strlen(str.c_str())", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which of these is used to concatenate strings?", answers: [{ text: "str1 + str2", correct: false }, { text: "strcat(str1, str2)", correct: false }, { text: "str1.append(str2)", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which of these is used to compare strings?", answers: [{ text: "str1 == str2", correct: false }, { text: "strcmp(str1.c_str(), str2.c_str())", correct: false }, { text: "str1.compare(str2)", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which of these is correct syntax for switch statement?", answers: [{ text: "switch(expression) { case 1: ... break; default: ... }", correct: true }, { text: "switch(expression) { case 1 ... default ... }", correct: false }, { text: "switch { case 1: ... }", correct: false }, { text: "switch: expression { case 1: ... }", correct: false }] },
+                { question: "Which of these can be used as a case label?", answers: [{ text: "int", correct: false }, { text: "char", correct: false }, { text: "enum", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which of these is correct syntax for enum?", answers: [{ text: "enum Color { RED, GREEN, BLUE };", correct: true }, { text: "enum { RED, GREEN, BLUE } Color;", correct: false }, { text: "enum Color RED, GREEN, BLUE;", correct: false }, { text: "enum Color(RED, GREEN, BLUE);", correct: false }] },
+                { question: "Which of these is correct syntax for typedef?", answers: [{ text: "typedef unsigned int uint;", correct: true }, { text: "typedef int = uint;", correct: false }, { text: "type unsigned int uint;", correct: false }, { text: "type int = uint;", correct: false }] },
+                { question: "Which of these is used for inline assembly code?", answers: [{ text: "asm { }", correct: true }, { text: "inline { }", correct: false }, { text: "assembly { }", correct: false }, { text: "asm();", correct: false }] },
+                { question: "Which of these is correct syntax for preprocessor directive?", answers: [{ text: "#include <iostream>", correct: true }, { text: "include <iostream>", correct: false }, { text: "import <iostream>", correct: false }, { text: "@include <iostream>", correct: false }] },
+                { question: "Which of these is used for conditional compilation?", answers: [{ text: "#if", correct: false }, { text: "#ifdef", correct: false }, { text: "#ifndef", correct: false }, { text: "All of the above", correct: true }] },
+                { question: "Which of these is correct syntax for macro definition?", answers: [{ text: "#define PI 3.14", correct: true }, { text: "#define PI = 3.14", correct: false }, { text: "#define PI(3.14)", correct: false }, { text: "#macro PI 3.14", correct: false }] },
+                { question: "Which of these is used to undefine a macro?", answers: [{ text: "#undef PI", correct: true }, { text: "#define PI", correct: false }, { text: "#delete PI", correct: false }, { text: "#remove PI", correct: false }] },
+                { question: "Which of these is correct syntax for pointer to function?", answers: [{ text: "int (*fptr)(int, int);", correct: true }, { text: "int *fptr(int, int);", correct: false }, { text: "int fptr*(int, int);", correct: false }, { text: "int *(fptr)(int, int);", correct: false }] },
+                { question: "Which of these is correct for member initializer list?", answers: [{ text: "ClassName() : var(0) {}", correct: true }, { text: "ClassName() { var = 0; }", correct: false }, { text: "ClassName() -> var(0) {}", correct: false }, { text: "ClassName() = var(0) {}", correct: false }] },
+                { question: "Which of these is correct syntax for virtual destructor?", answers: [{ text: "virtual ~ClassName();", correct: true }, { text: "~ClassName() virtual;", correct: false }, { text: "virtual ClassName();", correct: false }, { text: "delete ~ClassName();", correct: false }] },
+                { question: "Which of these is correct syntax for multiple constructors?", answers: [{ text: "Constructor overloading", correct: true }, { text: "Constructor overriding", correct: false }, { text: "Constructor inheritance", correct: false }, { text: "None", correct: false }] },
+                { question: "Which of these is used to prevent inheritance of a class?", answers: [{ text: "final", correct: true }, { text: "private", correct: false }, { text: "sealed", correct: false }, { text: "const", correct: false }] },
+                { question: "Which of these is used to prevent overriding of a method?", answers: [{ text: "final", correct: true }, { text: "virtual", correct: false }, { text: "const", correct: false }, { text: "static", correct: false }] },
+                { question: "Which of these is used for runtime polymorphism?", answers: [{ text: "Virtual function", correct: true }, { text: "Overloaded function", correct: false }, { text: "Friend function", correct: false }, { text: "Inline function", correct: false }] },
+                { question: "Which of these is used for compile-time polymorphism?", answers: [{ text: "Function overloading", correct: false }, { text: "Operator overloading", correct: false }, { text: "Both a and b", correct: true }, { text: "Friend function", correct: false }] },
+                { question: "Which of these is correct syntax for operator overloading?", answers: [{ text: "returnType operator+(ClassName &obj);", correct: true }, { text: "returnType op+(ClassName &obj);", correct: false }, { text: "returnType + operator(ClassName &obj);", correct: false }, { text: "returnType operator+(obj);", correct: false }] },
+                { question: "Which of these is used to access base class function?", answers: [{ text: "Base::func();", correct: true }, { text: "func();", correct: false }, { text: "super::func();", correct: false }, { text: "base.func();", correct: false }] },
+                { question: "Which of these is correct syntax for try-catch block?", answers: [{ text: "try { ... } catch(ExceptionType e) { ... }", correct: true }, { text: "try { ... } handle(ExceptionType e) { ... }", correct: false }, { text: "try { ... } catch { ... }", correct: false }, { text: "try { ... } error(ExceptionType e) { ... }", correct: false }] },
+                { question: "Which of these is used for standard input-output in C++?", answers: [{ text: "cin, cout", correct: true }, { text: "scanf, printf", correct: false }, { text: "input, output", correct: false }, { text: "read, write", correct: false }] },
+                { question: "Which of these is used for formatted input?", answers: [{ text: "cin >> var;", correct: true }, { text: "scanf(\"%d\", &var);", correct: false }, { text: "input(var);", correct: false }, { text: "read(var);", correct: false }] },
+                { question: "Which of these is used for formatted output?", answers: [{ text: "cout << var;", correct: true }, { text: "printf(\"%d\", var);", correct: false }, { text: "output(var);", correct: false }, { text: "write(var);", correct: false }] },
+                { question: "Which of these is correct syntax for conditional operator?", answers: [{ text: "a ? b : c;", correct: true }, { text: "a ? c : b;", correct: false }, { text: "a ? b;", correct: false }, { text: "a : b ? c;", correct: false }] },
+                { question: "Which of these is used for bitwise AND?", answers: [{ text: "&", correct: true }, { text: "&&", correct: false }, { text: "|", correct: false }, { text: "||", correct: false }] }
+            ],
+            "C": [
+                { question: "Who is the creator of C language?", answers: [{ text: "Bjarne Stroustrup", correct: false }, { text: "Dennis Ritchie", correct: true }, { text: "James Gosling", correct: false }, { text: "Ken Thompson", correct: false }] },
+                { question: "C was developed at:", answers: [{ text: "MIT", correct: false }, { text: "Bell Labs", correct: true }, { text: "Microsoft", correct: false }, { text: "Sun Microsystems", correct: false }] },
+                { question: "C is called a:", answers: [{ text: "Low-level language", correct: false }, { text: "High-level language", correct: false }, { text: "Middle-level language", correct: true }, { text: "Machine language", correct: false }] },
+                { question: "The file extension of a C program is:", answers: [{ text: ".c", correct: true }, { text: ".cpp", correct: false }, { text: ".exe", correct: false }, { text: ".java", correct: false }] },
+                { question: "Default return type of main() if not specified:", answers: [{ text: "void", correct: false }, { text: "int", correct: true }, { text: "float", correct: false }, { text: "char", correct: false }] },
+                { question: "C language is:", answers: [{ text: "Procedural", correct: true }, { text: "Object-oriented", correct: false }, { text: "Functional", correct: false }, { text: "Logic-based", correct: false }] },
+                { question: "Which of the following is not a keyword?", answers: [{ text: "typedef", correct: false }, { text: "boolean", correct: true }, { text: "extern", correct: false }, { text: "register", correct: false }] },
+                { question: "Symbol to end a statement:", answers: [{ text: ".", correct: false }, { text: ";", correct: true }, { text: ":", correct: false }, { text: ",", correct: false }] },
+                { question: "Which syntax is used for multi-line comments in C?", answers: [{ text: "//", correct: false }, { text: "/* */", correct: true }, { text: "#", correct: false }, { text: "--", correct: false }] },
+                { question: "Which header defines printf?", answers: [{ text: "stdlib.h", correct: false }, { text: "string.h", correct: false }, { text: "stdio.h", correct: true }, { text: "math.h", correct: false }] },
+                { question: "Size of int (32-bit system):", answers: [{ text: "2 bytes", correct: false }, { text: "4 bytes", correct: true }, { text: "8 bytes", correct: false }, { text: "1 byte", correct: false }] },
+                { question: "sizeof(char) equals:", answers: [{ text: "2", correct: false }, { text: "1", correct: true }, { text: "4", correct: false }, { text: "Compiler dependent", correct: false }] },
+                { question: "Which is not a valid type in C?", answers: [{ text: "float", correct: false }, { text: "boolean", correct: true }, { text: "double", correct: false }, { text: "int", correct: false }] },
+                { question: "Which operator is used for bitwise AND?", answers: [{ text: "&", correct: true }, { text: "&&", correct: false }, { text: "|", correct: false }, { text: "!", correct: false }] },
+                { question: "Which operator has highest precedence?", answers: [{ text: "*", correct: false }, { text: "++", correct: true }, { text: "&&", correct: false }, { text: "=", correct: false }] },
+                { question: "The result of 7 % 2 is:", answers: [{ text: "1", correct: true }, { text: "3.5", correct: false }, { text: "0", correct: false }, { text: "7", correct: false }] },
+                { question: "Which operator is used for conditional evaluation?", answers: [{ text: "?:", correct: true }, { text: "++", correct: false }, { text: "--", correct: false }, { text: "sizeof", correct: false }] },
+                { question: "Which operator is not in C?", answers: [{ text: "->", correct: false }, { text: "**", correct: true }, { text: "? :", correct: false }, { text: "%", correct: false }] },
+                { question: "Which keyword is used for constant values?", answers: [{ text: "define", correct: false }, { text: "const", correct: false }, { text: "both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which operator increments first, then evaluates?", answers: [{ text: "i++", correct: false }, { text: "++i", correct: true }, { text: "--i", correct: false }, { text: "i--", correct: false }] },
+                { question: "Value of 5/2 in C:", answers: [{ text: "2.5", correct: false }, { text: "2", correct: true }, { text: "3", correct: false }, { text: "Error", correct: false }] },
+                { question: "Which operator is used for structure access?", answers: [{ text: ".", correct: false }, { text: "->", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Bitwise NOT of 5 is:", answers: [{ text: "0", correct: false }, { text: "-6", correct: true }, { text: "6", correct: false }, { text: "10", correct: false }] },
+                { question: "Which operator checks equality?", answers: [{ text: "=", correct: false }, { text: "==", correct: true }, { text: "!=", correct: false }, { text: "equals", correct: false }] },
+                { question: "Which is not a valid escape sequence?", answers: [{ text: "\\n", correct: false }, { text: "\\t", correct: false }, { text: "\\s", correct: true }, { text: "\\", correct: false }] },
+                { question: "Which keyword exits a loop immediately?", answers: [{ text: "continue", correct: false }, { text: "break", correct: true }, { text: "return", correct: false }, { text: "exit", correct: false }] },
+                { question: "Which keyword skips current iteration?", answers: [{ text: "break", correct: false }, { text: "continue", correct: true }, { text: "return", correct: false }, { text: "exit", correct: false }] },
+                { question: "Which is valid infinite loop?", answers: [{ text: "for(;;)", correct: false }, { text: "while(1)", correct: false }, { text: "do{}while(1);", correct: false }, { text: "All", correct: true }] },
+                { question: "switch works on:", answers: [{ text: "int, char", correct: true }, { text: "float", correct: false }, { text: "double", correct: false }, { text: "all", correct: false }] },
+                { question: "Default value of local variable:", answers: [{ text: "0", correct: false }, { text: "NULL", correct: false }, { text: "Garbage", correct: true }, { text: "Undefined", correct: false }] },
+                { question: "Which statement causes unconditional jump?", answers: [{ text: "break", correct: false }, { text: "goto", correct: true }, { text: "continue", correct: false }, { text: "return", correct: false }] },
+                { question: "Loop guaranteed to run at least once:", answers: [{ text: "for", correct: false }, { text: "while", correct: false }, { text: "do-while", correct: true }, { text: "None", correct: false }] },
+                { question: "Output? for(int i=0;i<5;i++);printf(\"%d\", i);", answers: [{ text: "0", correct: false }, { text: "4", correct: false }, { text: "5", correct: true }, { text: "Error", correct: false }] },
+                { question: "Nested loops run until:", answers: [{ text: "Inner loop finishes", correct: false }, { text: "Outer loop finishes", correct: true }, { text: "Both conditions hold", correct: false }, { text: "None", correct: false }] },
+                { question: "Which allows multiple branches?", answers: [{ text: "if", correct: false }, { text: "if-else", correct: false }, { text: "switch", correct: true }, { text: "goto", correct: false }] },
+                { question: "continue is used inside:", answers: [{ text: "Loops", correct: true }, { text: "Switch", correct: false }, { text: "Functions", correct: false }, { text: "Arrays", correct: false }] },
+                { question: "Which statement is used to return from a function?", answers: [{ text: "return", correct: true }, { text: "break", correct: false }, { text: "exit", correct: false }, { text: "None", correct: false }] },
+                { question: "Which control structure cannot be nested?", answers: [{ text: "if", correct: false }, { text: "switch", correct: false }, { text: "goto", correct: false }, { text: "None", correct: true }] },
+                { question: "Which of the following is an entry-controlled loop?", answers: [{ text: "while", correct: true }, { text: "do-while", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which loop is best for fixed iterations?", answers: [{ text: "while", correct: false }, { text: "for", correct: true }, { text: "do-while", correct: false }, { text: "goto", correct: false }] },
+                { question: "Default return type of a function:", answers: [{ text: "int", correct: true }, { text: "void", correct: false }, { text: "char", correct: false }, { text: "float", correct: false }] },
+                { question: "Function prototype is declared in:", answers: [{ text: "Header section", correct: true }, { text: "Main function", correct: false }, { text: "Body", correct: false }, { text: "None", correct: false }] },
+                { question: "Function that calls itself:", answers: [{ text: "Inline", correct: false }, { text: "Recursive", correct: true }, { text: "Reentrant", correct: false }, { text: "Nested", correct: false }] },
+                { question: "Maximum number of return values in C:", answers: [{ text: "1", correct: true }, { text: "2", correct: false }, { text: "Any", correct: false }, { text: "None", correct: false }] },
+                { question: "Which keyword is used to return from a function?", answers: [{ text: "return", correct: true }, { text: "break", correct: false }, { text: "exit", correct: false }, { text: "None", correct: false }] },
+                { question: "Functions in C are by default:", answers: [{ text: "private", correct: false }, { text: "public", correct: true }, { text: "global", correct: false }, { text: "static", correct: false }] },
+                { question: "The main() function returns:", answers: [{ text: "Nothing", correct: false }, { text: "int", correct: true }, { text: "void", correct: false }, { text: "Any", correct: false }] },
+                { question: "Passing array to function passes:", answers: [{ text: "Copy of array", correct: false }, { text: "Base address", correct: true }, { text: "Value", correct: false }, { text: "None", correct: false }] },
+                { question: "Inline functions are in:", answers: [{ text: "C++", correct: true }, { text: "C", correct: false }, { text: "Java", correct: false }, { text: "Python", correct: false }] },
+                { question: "Which is not a storage class?", answers: [{ text: "auto", correct: false }, { text: "static", correct: false }, { text: "extern", correct: false }, { text: "virtual", correct: true }] },
+                { question: "An array index in C starts from:", answers: [{ text: "-1", correct: false }, { text: "0", correct: true }, { text: "1", correct: false }, { text: "Compiler dependent", correct: false }] },
+                { question: "What is the size of int arr[10]; in 32-bit system?", answers: [{ text: "10 bytes", correct: false }, { text: "20 bytes", correct: false }, { text: "40 bytes", correct: true }, { text: "4 bytes", correct: false }] },
+                { question: "Which is correct declaration?", answers: [{ text: "int arr(10);", correct: false }, { text: "int arr[10];", correct: true }, { text: "array int arr[10];", correct: false }, { text: "int[10] arr;", correct: false }] },
+                { question: "Array elements are stored in:", answers: [{ text: "Random locations", correct: false }, { text: "Continuous memory locations", correct: true }, { text: "Linked list", correct: false }, { text: "None", correct: false }] },
+                { question: "Accessing out of bound element in array gives:", answers: [{ text: "Compilation error", correct: false }, { text: "Runtime error", correct: false }, { text: "Garbage value / Undefined behavior", correct: true }, { text: "Zero", correct: false }] },
+                { question: "Which is valid multidimensional array?", answers: [{ text: "int arr[2][3];", correct: true }, { text: "int arr[][];", correct: false }, { text: "int arr[2,3];", correct: false }, { text: "int arr[2][0];", correct: false }] },
+                { question: "An array name in C represents:", answers: [{ text: "First element", correct: false }, { text: "Base address", correct: true }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which is correct initialization?", answers: [{ text: "int a[] = {1,2,3};", correct: false }, { text: "int a[3] = {1,2,3};", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Two-dimensional arrays are stored in:", answers: [{ text: "Row-major order", correct: true }, { text: "Column-major order", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which operator cannot be used with arrays?", answers: [{ text: "=", correct: true }, { text: "*", correct: false }, { text: "[]", correct: false }, { text: "&", correct: false }] },
+                { question: "Array size must be:", answers: [{ text: "Integer constant", correct: true }, { text: "Float constant", correct: false }, { text: "Variable (in old C standards not allowed)", correct: false }, { text: "None", correct: false }] },
+                { question: "Which function copies one array to another?", answers: [{ text: "strcpy", correct: false }, { text: "memcpy", correct: true }, { text: "copy()", correct: false }, { text: "None", correct: false }] },
+                { question: "Which keyword defines variable-length arrays (C99)?", answers: [{ text: "auto", correct: false }, { text: "dynamic", correct: false }, { text: "None (automatic by C99)", correct: true }, { text: "malloc", correct: false }] },
+                { question: "A 3x3 int array needs memory:", answers: [{ text: "6 bytes", correct: false }, { text: "9 bytes", correct: false }, { text: "18 bytes", correct: false }, { text: "36 bytes (on 32-bit)", correct: true }] },
+                { question: "Array elements can be accessed using:", answers: [{ text: "Index", correct: false }, { text: "Pointer arithmetic", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Strings in C are:", answers: [{ text: "Array of chars ending with \\0", correct: true }, { text: "Object", correct: false }, { text: "Pointer only", correct: false }, { text: "None", correct: false }] },
+                { question: "Which header supports string functions?", answers: [{ text: "stdio.h", correct: false }, { text: "string.h", correct: true }, { text: "stdlib.h", correct: false }, { text: "math.h", correct: false }] },
+                { question: "Function to get length of string:", answers: [{ text: "strlen", correct: true }, { text: "size", correct: false }, { text: "strsize", correct: false }, { text: "length", correct: false }] },
+                { question: "Which function copies string?", answers: [{ text: "strcpy", correct: false }, { text: "strncpy", correct: false }, { text: "Both of the above", correct: true }, { text: "strcat", correct: false }] },
+                { question: "Which function compares two strings?", answers: [{ text: "strcmp", correct: true }, { text: "strcomp", correct: false }, { text: "compare", correct: false }, { text: "cmpstr", correct: false }] },
+                { question: "What is stored by strlen(\"abc\")?", answers: [{ text: "2", correct: false }, { text: "3", correct: true }, { text: "4", correct: false }, { text: "None", correct: false }] },
+                { question: "Function to concatenate strings:", answers: [{ text: "stradd", correct: false }, { text: "strcat", correct: true }, { text: "strcatn", correct: false }, { text: "merge", correct: false }] },
+                { question: "Which function is unsafe and deprecated?", answers: [{ text: "gets()", correct: true }, { text: "scanf()", correct: false }, { text: "fgets()", correct: false }, { text: "puts()", correct: false }] },
+                { question: "Character array without \\0 is:", answers: [{ text: "Valid string", correct: false }, { text: "Not a string", correct: true }, { text: "Garbage string", correct: false }, { text: "None", correct: false }] },
+                { question: "Which function finds substring?", answers: [{ text: "strstr", correct: false }, { text: "strchr", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "A pointer stores:", answers: [{ text: "Data value", correct: false }, { text: "Memory address", correct: true }, { text: "Constant", correct: false }, { text: "None", correct: false }] },
+                { question: "NULL pointer means:", answers: [{ text: "Points to 0x0 address", correct: true }, { text: "Random address", correct: false }, { text: "-1", correct: false }, { text: "None", correct: false }] },
+                { question: "Which operator is used to access value at address?", answers: [{ text: "&", correct: false }, { text: "*", correct: true }, { text: "->", correct: false }, { text: "%", correct: false }] },
+                { question: "Which operator is used to get address?", answers: [{ text: "*", correct: false }, { text: "&", correct: true }, { text: "->", correct: false }, { text: "%", correct: false }] },
+                { question: "Which pointer is returned by malloc on failure?", answers: [{ text: "NULL", correct: true }, { text: "0", correct: false }, { text: "Garbage", correct: false }, { text: "-1", correct: false }] },
+                { question: "Dangling pointer refers to:", answers: [{ text: "Freed pointer", correct: true }, { text: "Null pointer", correct: false }, { text: "Constant pointer", correct: false }, { text: "None", correct: false }] },
+                { question: "Which header defines malloc?", answers: [{ text: "stdio.h", correct: false }, { text: "stdlib.h", correct: true }, { text: "memory.h", correct: false }, { text: "string.h", correct: false }] },
+                { question: "What is sizeof(pointer) in 64-bit system?", answers: [{ text: "2", correct: false }, { text: "4", correct: false }, { text: "8", correct: true }, { text: "16", correct: false }] },
+                { question: "Which is pointer to pointer?", answers: [{ text: "int *p;", correct: false }, { text: "int **p;", correct: true }, { text: "int &p;", correct: false }, { text: "int *&p;", correct: false }] },
+                { question: "Freeing already freed pointer causes:", answers: [{ text: "Error", correct: false }, { text: "Undefined behavior", correct: true }, { text: "Nullification", correct: false }, { text: "None", correct: false }] },
+                { question: "Pointer arithmetic allows:", answers: [{ text: "Addition/subtraction with int", correct: true }, { text: "Multiplication/division", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Void pointer means:", answers: [{ text: "Generic pointer", correct: true }, { text: "NULL", correct: false }, { text: "int pointer", correct: false }, { text: "None", correct: false }] },
+                { question: "Which converts pointer to integer?", answers: [{ text: "Typecasting", correct: true }, { text: "Implicit conversion", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which is pointer constant?", answers: [{ text: "int *const p;", correct: true }, { text: "const int *p;", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Pointer to array means:", answers: [{ text: "int (*p)[n];", correct: true }, { text: "int *p[n];", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Structure groups:", answers: [{ text: "Variables of same type", correct: false }, { text: "Variables of different types", correct: true }, { text: "Functions", correct: false }, { text: "None", correct: false }] },
+                { question: "Union shares memory among:", answers: [{ text: "All members", correct: true }, { text: "Only first member", correct: false }, { text: "None", correct: false }, { text: "Functions", correct: false }] },
+                { question: "sizeof(union) is:", answers: [{ text: "Sum of members", correct: false }, { text: "Max size of member", correct: true }, { text: "Average", correct: false }, { text: "None", correct: false }] },
+                { question: "Structure elements are accessed using:", answers: [{ text: ".", correct: false }, { text: "->", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which keyword defines structure?", answers: [{ text: "struct", correct: true }, { text: "structure", correct: false }, { text: "class", correct: false }, { text: "record", correct: false }] },
+                { question: "Which operator is used with pointer to struct?", answers: [{ text: ".", correct: false }, { text: "->", correct: true }, { text: "*", correct: false }, { text: "&", correct: false }] },
+                { question: "Structure padding is:", answers: [{ text: "Adding empty bytes for alignment", correct: true }, { text: "Compressing memory", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which allows nested structures?", answers: [{ text: "Yes", correct: true }, { text: "No", correct: false }, { text: "Depends on compiler", correct: false }, { text: "None", correct: false }] },
+                { question: "Typedef is used to:", answers: [{ text: "Rename a data type", correct: true }, { text: "Define constants", correct: false }, { text: "Allocate memory", correct: false }, { text: "None", correct: false }] },
+                { question: "Which is faster?", answers: [{ text: "Structure", correct: false }, { text: "Union", correct: true }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which header defines file functions?", answers: [{ text: "stdio.h", correct: true }, { text: "stdlib.h", correct: false }, { text: "file.h", correct: false }, { text: "string.h", correct: false }] },
+                { question: "File is opened using:", answers: [{ text: "fopen", correct: true }, { text: "open", correct: false }, { text: "fileopen", correct: false }, { text: "fcreate", correct: false }] },
+                { question: "Mode \"w\" does:", answers: [{ text: "Opens file for writing, deletes old content", correct: true }, { text: "Appends to file", correct: false }, { text: "Read only", correct: false }, { text: "None", correct: false }] },
+                { question: "Mode \"a\" does:", answers: [{ text: "Overwrites file", correct: false }, { text: "Appends to file", correct: true }, { text: "Creates file only", correct: false }, { text: "None", correct: false }] },
+                { question: "Mode \"r\" does:", answers: [{ text: "Read only", correct: true }, { text: "Write only", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which returns EOF?", answers: [{ text: "fgetc", correct: false }, { text: "fgets", correct: false }, { text: "fscanf", correct: false }, { text: "All", correct: true }] },
+                { question: "Function to close file:", answers: [{ text: "fclose", correct: true }, { text: "close", correct: false }, { text: "fshutdown", correct: false }, { text: "endfile", correct: false }] },
+                { question: "Binary files are opened using mode:", answers: [{ text: "\"rb\"/\"wb\"", correct: true }, { text: "\"r\"/\"w\"", correct: false }, { text: "\"bin\"", correct: false }, { text: "None", correct: false }] },
+                { question: "Function to reposition file pointer:", answers: [{ text: "fseek", correct: false }, { text: "ftell", correct: false }, { text: "rewind", correct: false }, { text: "All", correct: true }] },
+                { question: "What is returned by fopen on failure?", answers: [{ text: "NULL", correct: true }, { text: "-1", correct: false }, { text: "0", correct: false }, { text: "None", correct: false }] },
+                { question: "Which keyword prevents modification of variable?", answers: [{ text: "const", correct: true }, { text: "static", correct: false }, { text: "volatile", correct: false }, { text: "extern", correct: false }] },
+                { question: "Which keyword allows variable to be shared between functions?", answers: [{ text: "extern", correct: true }, { text: "static", correct: false }, { text: "register", correct: false }, { text: "auto", correct: false }] },
+                { question: "Which storage class keeps value alive after function exit?", answers: [{ text: "static", correct: true }, { text: "extern", correct: false }, { text: "auto", correct: false }, { text: "register", correct: false }] },
+                { question: "Which keyword tells compiler variable may change unexpectedly?", answers: [{ text: "const", correct: false }, { text: "volatile", correct: true }, { text: "static", correct: false }, { text: "extern", correct: false }] },
+                { question: "Which feature is not present in C?", answers: [{ text: "Classes", correct: true }, { text: "Structures", correct: false }, { text: "Pointers", correct: false }, { text: "Functions", correct: false }] }
+            ],
+            "Java": [
+                { question: "Which company developed Java?", answers: [{ text: "Microsoft", correct: false }, { text: "Sun Microsystems", correct: true }, { text: "IBM", correct: false }, { text: "Oracle", correct: false }] },
+                { question: "Which year was Java released?", answers: [{ text: "1990", correct: false }, { text: "1991", correct: false }, { text: "1995", correct: true }, { text: "2000", correct: false }] },
+                { question: "Java is:", answers: [{ text: "Compiled only", correct: false }, { text: "Interpreted only", correct: false }, { text: "Both compiled and interpreted", correct: true }, { text: "None", correct: false }] },
+                { question: "Which extension is used for Java source files?", answers: [{ text: ".jav", correct: false }, { text: ".java", correct: true }, { text: ".js", correct: false }, { text: ".jv", correct: false }] },
+                { question: "The Java compiler generates:", answers: [{ text: "Machine code", correct: false }, { text: "Bytecode", correct: true }, { text: "Assembly code", correct: false }, { text: "Source code", correct: false }] },
+                { question: "JVM stands for:", answers: [{ text: "Java Variable Machine", correct: false }, { text: "Java Virtual Machine", correct: true }, { text: "Java Verified Module", correct: false }, { text: "None", correct: false }] },
+                { question: "JDK stands for:", answers: [{ text: "Java Development Kit", correct: true }, { text: "Java Design Kit", correct: false }, { text: "Java Deployment Kit", correct: false }, { text: "None", correct: false }] },
+                { question: "Which of these is platform-independent?", answers: [{ text: "C", correct: false }, { text: "C++", correct: false }, { text: "Java", correct: true }, { text: "Assembly", correct: false }] },
+                { question: "Default value of uninitialized int in Java class variable is:", answers: [{ text: "0", correct: true }, { text: "null", correct: false }, { text: "undefined", correct: false }, { text: "garbage", correct: false }] },
+                { question: "Java is:", answers: [{ text: "Object-oriented", correct: true }, { text: "Procedural", correct: false }, { text: "Functional", correct: false }, { text: "None", correct: false }] },
+                { question: "Which keyword is used to define a class?", answers: [{ text: "class", correct: true }, { text: "struct", correct: false }, { text: "object", correct: false }, { text: "define", correct: false }] },
+                { question: "Which is not a Java feature?", answers: [{ text: "Platform independent", correct: false }, { text: "Pointers", correct: true }, { text: "Multithreading", correct: false }, { text: "Robustness", correct: false }] },
+                { question: "Which function is the entry point in Java program?", answers: [{ text: "start()", correct: false }, { text: "main()", correct: true }, { text: "run()", correct: false }, { text: "execute()", correct: false }] },
+                { question: "Java variables must be:", answers: [{ text: "Declared before use", correct: true }, { text: "Not declared", correct: false }, { text: "Declared optionally", correct: false }, { text: "None", correct: false }] },
+                { question: "Which is not a primitive data type?", answers: [{ text: "int", correct: false }, { text: "boolean", correct: false }, { text: "string", correct: true }, { text: "double", correct: false }] },
+                { question: "Which keyword is used for decision-making?", answers: [{ text: "if", correct: true }, { text: "decide", correct: false }, { text: "case", correct: false }, { text: "switch", correct: false }] },
+                { question: "Switch can be applied to:", answers: [{ text: "int, char, String (Java 7+)", correct: true }, { text: "float", correct: false }, { text: "double", correct: false }, { text: "All", correct: false }] },
+                { question: "Which loop checks condition after execution?", answers: [{ text: "for", correct: false }, { text: "while", correct: false }, { text: "do-while", correct: true }, { text: "None", correct: false }] },
+                { question: "Break keyword is used to:", answers: [{ text: "Exit loop", correct: true }, { text: "Continue loop", correct: false }, { text: "Skip iteration", correct: false }, { text: "None", correct: false }] },
+                { question: "Continue keyword is used to:", answers: [{ text: "Exit program", correct: false }, { text: "Exit loop", correct: false }, { text: "Skip iteration", correct: true }, { text: "None", correct: false }] },
+                { question: "Default value of boolean is:", answers: [{ text: "true", correct: false }, { text: "false", correct: true }, { text: "0", correct: false }, { text: "null", correct: false }] },
+                { question: "Which operator is used for short-circuit evaluation?", answers: [{ text: "&& and ||", correct: true }, { text: "& and |", correct: false }, { text: "!", correct: false }, { text: "None", correct: false }] },
+                { question: "Which loop is entry-controlled?", answers: [{ text: "while", correct: false }, { text: "for", correct: false }, { text: "both", correct: true }, { text: "do-while", correct: false }] },
+                { question: "Ternary operator is:", answers: [{ text: "? :", correct: true }, { text: "::", correct: false }, { text: "??", correct: false }, { text: "->", correct: false }] },
+                { question: "Which statement is used to exit from a method?", answers: [{ text: "return", correct: true }, { text: "break", correct: false }, { text: "continue", correct: false }, { text: "exit", correct: false }] },
+                { question: "Java is:", answers: [{ text: "Pure OOP", correct: false }, { text: "Partial OOP", correct: true }, { text: "Not OOP", correct: false }, { text: "None", correct: false }] },
+                { question: "Object is:", answers: [{ text: "Instance of class", correct: true }, { text: "Class itself", correct: false }, { text: "Variable", correct: false }, { text: "Function", correct: false }] },
+                { question: "Which principle allows same method name with different parameters?", answers: [{ text: "Overriding", correct: false }, { text: "Overloading", correct: true }, { text: "Encapsulation", correct: false }, { text: "Abstraction", correct: false }] },
+                { question: "Which is not a pillar of OOP?", answers: [{ text: "Inheritance", correct: false }, { text: "Polymorphism", correct: false }, { text: "Encapsulation", correct: false }, { text: "Compilation", correct: true }] },
+                { question: "Encapsulation means:", answers: [{ text: "Wrapping data and methods", correct: true }, { text: "Inheriting classes", correct: false }, { text: "Overloading operators", correct: false }, { text: "None", correct: false }] },
+                { question: "Abstraction is achieved by:", answers: [{ text: "Abstract class", correct: false }, { text: "Interface", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which keyword creates object?", answers: [{ text: "malloc", correct: false }, { text: "new", correct: true }, { text: "create", correct: false }, { text: "alloc", correct: false }] },
+                { question: "Default access modifier in class members is:", answers: [{ text: "private", correct: false }, { text: "public", correct: false }, { text: "protected", correct: false }, { text: "package-private", correct: true }] },
+                { question: "Which is true about constructor?", answers: [{ text: "Has return type", correct: false }, { text: "No return type", correct: true }, { text: "Can be inherited", correct: false }, { text: "Both b and c", correct: false }] },
+                { question: "Which keyword is used for inheritance?", answers: [{ text: "implements", correct: false }, { text: "extends", correct: true }, { text: "inherits", correct: false }, { text: "derive", correct: false }] },
+                { question: "Which keyword prevents inheritance?", answers: [{ text: "stop", correct: false }, { text: "final", correct: true }, { text: "static", correct: false }, { text: "const", correct: false }] },
+                { question: "Which allows multiple inheritance?", answers: [{ text: "Classes", correct: false }, { text: "Interfaces", correct: true }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which method destroys object?", answers: [{ text: "destructor", correct: false }, { text: "finalize()", correct: true }, { text: "free()", correct: false }, { text: "None", correct: false }] },
+                { question: "Which keyword refers to current object?", answers: [{ text: "self", correct: false }, { text: "this", correct: true }, { text: "super", correct: false }, { text: "mine", correct: false }] },
+                { question: "Which keyword calls parent class constructor?", answers: [{ text: "super", correct: true }, { text: "base", correct: false }, { text: "this", correct: false }, { text: "parent", correct: false }] },
+                { question: "Array in Java is:", answers: [{ text: "Object", correct: true }, { text: "Primitive", correct: false }, { text: "Pointer", correct: false }, { text: "None", correct: false }] },
+                { question: "Default value of elements in int[] arr is:", answers: [{ text: "0", correct: true }, { text: "null", correct: false }, { text: "garbage", correct: false }, { text: "undefined", correct: false }] },
+                { question: "Length of array is found by:", answers: [{ text: "arr.size()", correct: false }, { text: "arr.length", correct: true }, { text: "arr.length()", correct: false }, { text: "size(arr)", correct: false }] },
+                { question: "Maximum index of array int[5] is:", answers: [{ text: "4", correct: true }, { text: "5", correct: false }, { text: "6", correct: false }, { text: "0", correct: false }] },
+                { question: "Arrays in Java are stored in:", answers: [{ text: "Continuous memory", correct: true }, { text: "Linked list", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Multidimensional arrays in Java are:", answers: [{ text: "Jagged arrays", correct: false }, { text: "Rectangular arrays", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which is valid declaration?", answers: [{ text: "int arr[];", correct: false }, { text: "int[] arr;", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "String in Java is:", answers: [{ text: "Mutable", correct: false }, { text: "Immutable", correct: true }, { text: "Primitive", correct: false }, { text: "None", correct: false }] },
+                { question: "Which class creates mutable string?", answers: [{ text: "String", correct: false }, { text: "StringBuilder", correct: false }, { text: "StringBuffer", correct: false }, { text: "Both b and c", correct: true }] },
+                { question: "Which method returns string length?", answers: [{ text: "size()", correct: false }, { text: "length", correct: false }, { text: "length()", correct: true }, { text: "count()", correct: false }] },
+                { question: "Which operator is overloaded for string concatenation?", answers: [{ text: "+", correct: true }, { text: "*", correct: false }, { text: "&", correct: false }, { text: ".", correct: false }] },
+                { question: "Which compares string content?", answers: [{ text: "==", correct: false }, { text: "equals()", correct: true }, { text: "compare()", correct: false }, { text: "match()", correct: false }] },
+                { question: "Which method extracts substring?", answers: [{ text: "substr()", correct: false }, { text: "substring()", correct: true }, { text: "slice()", correct: false }, { text: "None", correct: false }] },
+                { question: "Which class is thread-safe mutable string?", answers: [{ text: "StringBuilder", correct: false }, { text: "StringBuffer", correct: true }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which method ignores case in comparison?", answers: [{ text: "equalsIgnoreCase()", correct: true }, { text: "compareIgnoreCase()", correct: false }, { text: "equalsCase()", correct: false }, { text: "None", correct: false }] },
+                { question: "Java supports:", answers: [{ text: "Multiple inheritance with classes", correct: false }, { text: "Multiple inheritance with interfaces", correct: true }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Which class is parent of all classes?", answers: [{ text: "Object", correct: true }, { text: "Base", correct: false }, { text: "Super", correct: false }, { text: "Root", correct: false }] },
+                { question: "Which keyword is used to derive class?", answers: [{ text: "inherits", correct: false }, { text: "extends", correct: true }, { text: "implements", correct: false }, { text: "super", correct: false }] },
+                { question: "Which keyword is used for interface implementation?", answers: [{ text: "inherit", correct: false }, { text: "extend", correct: false }, { text: "implements", correct: true }, { text: "override", correct: false }] },
+                { question: "Can interface have constructors?", answers: [{ text: "Yes", correct: false }, { text: "No", correct: true }, { text: "Compiler dependent", correct: false }, { text: "None", correct: false }] },
+                { question: "Default methods in interface introduced in:", answers: [{ text: "Java 6", correct: false }, { text: "Java 7", correct: false }, { text: "Java 8", correct: true }, { text: "Java 9", correct: false }] },
+                { question: "Which access specifier is used by interface methods by default?", answers: [{ text: "public", correct: true }, { text: "private", correct: false }, { text: "protected", correct: false }, { text: "package", correct: false }] },
+                { question: "Which keyword prevents overriding?", answers: [{ text: "final", correct: true }, { text: "const", correct: false }, { text: "static", correct: false }, { text: "abstract", correct: false }] },
+                { question: "Which keyword prevents class inheritance?", answers: [{ text: "const", correct: false }, { text: "final", correct: true }, { text: "static", correct: false }, { text: "private", correct: false }] },
+                { question: "Which class cannot be instantiated?", answers: [{ text: "Abstract", correct: true }, { text: "Concrete", correct: false }, { text: "Static", correct: false }, { text: "Final", correct: false }] },
+                { question: "Which keyword makes method mandatory to override?", answers: [{ text: "abstract", correct: true }, { text: "override", correct: false }, { text: "super", correct: false }, { text: "final", correct: false }] },
+                { question: "Which interface is marker interface?", answers: [{ text: "Serializable", correct: false }, { text: "Cloneable", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "A constructor can be:", answers: [{ text: "abstract", correct: false }, { text: "final", correct: false }, { text: "static", correct: false }, { text: "None", correct: true }] },
+                { question: "Which keyword is used to call parent method?", answers: [{ text: "super", correct: true }, { text: "base", correct: false }, { text: "parent", correct: false }, { text: "this", correct: false }] },
+                { question: "Method overriding requires:", answers: [{ text: "Same method name, parameters", correct: true }, { text: "Different name", correct: false }, { text: "Same name, different parameters", correct: false }, { text: "None", correct: false }] },
+                { question: "Package in Java is:", answers: [{ text: "Collection of classes", correct: false }, { text: "Collection of interfaces", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Default package is:", answers: [{ text: "java", correct: false }, { text: "lang", correct: true }, { text: "util", correct: false }, { text: "io", correct: false }] },
+                { question: "Which keyword imports package?", answers: [{ text: "use", correct: false }, { text: "import", correct: true }, { text: "include", correct: false }, { text: "package", correct: false }] },
+                { question: "Access specifier with widest scope is:", answers: [{ text: "private", correct: false }, { text: "public", correct: true }, { text: "protected", correct: false }, { text: "default", correct: false }] },
+                { question: "Which access is only within same package?", answers: [{ text: "protected", correct: false }, { text: "private", correct: false }, { text: "default", correct: true }, { text: "public", correct: false }] },
+                { question: "Which keyword defines package?", answers: [{ text: "include", correct: false }, { text: "package", correct: true }, { text: "namespace", correct: false }, { text: "import", correct: false }] },
+                { question: "Can we have multiple packages in single file?", answers: [{ text: "Yes", correct: false }, { text: "No", correct: true }] },
+                { question: "Which modifier makes variable constant?", answers: [{ text: "const", correct: false }, { text: "final", correct: true }, { text: "static", correct: false }, { text: "volatile", correct: false }] },
+                { question: "Which modifier defines class that cannot be subclassed?", answers: [{ text: "final", correct: true }, { text: "abstract", correct: false }, { text: "static", correct: false }, { text: "private", correct: false }] },
+                { question: "Protected allows access in:", answers: [{ text: "Same package only", correct: false }, { text: "Same + subclass in other package", correct: true }, { text: "Everywhere", correct: false }, { text: "None", correct: false }] },
+                { question: "Which keyword handles exceptions?", answers: [{ text: "try", correct: false }, { text: "catch", correct: false }, { text: "finally", correct: false }, { text: "All", correct: true }] },
+                { question: "Superclass of exceptions is:", answers: [{ text: "Throwable", correct: true }, { text: "Exception", correct: false }, { text: "RuntimeException", correct: false }, { text: "Error", correct: false }] },
+                { question: "Which keyword throws exception?", answers: [{ text: "throw", correct: false }, { text: "throws", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which block is always executed?", answers: [{ text: "try", correct: false }, { text: "catch", correct: false }, { text: "finally", correct: true }, { text: "None", correct: false }] },
+                { question: "Which exceptions are checked at compile time?", answers: [{ text: "Checked", correct: true }, { text: "Unchecked", correct: false }, { text: "Both", correct: false }, { text: "None", correct: false }] },
+                { question: "Example of unchecked exception?", answers: [{ text: "NullPointerException", correct: true }, { text: "IOException", correct: false }, { text: "SQLException", correct: false }, { text: "FileNotFoundException", correct: false }] },
+                { question: "Which can be used without catch?", answers: [{ text: "finally", correct: true }, { text: "throw", correct: false }, { text: "throws", correct: false }, { text: "None", correct: false }] },
+                { question: "Can main() declare throws?", answers: [{ text: "Yes", correct: true }, { text: "No", correct: false }] },
+                { question: "Which keyword creates custom exception?", answers: [{ text: "class MyEx extends Exception", correct: true }, { text: "define MyEx", correct: false }, { text: "error MyEx", correct: false }, { text: "exception MyEx", correct: false }] },
+                { question: "Which handles multiple exceptions?", answers: [{ text: "multi-catch (Java 7+)", correct: true }, { text: "multiple try", correct: false }, { text: "nested catch", correct: false }, { text: "None", correct: false }] },
+                { question: "Which package contains Thread class?", answers: [{ text: "java.lang", correct: true }, { text: "java.util", correct: false }, { text: "java.io", correct: false }, { text: "java.thread", correct: false }] },
+                { question: "Which interface implements thread?", answers: [{ text: "Runnable", correct: false }, { text: "Callable", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which method starts thread?", answers: [{ text: "run()", correct: false }, { text: "start()", correct: true }, { text: "execute()", correct: false }, { text: "begin()", correct: false }] },
+                { question: "Which method pauses thread?", answers: [{ text: "wait()", correct: false }, { text: "sleep()", correct: true }, { text: "suspend()", correct: false }, { text: "None", correct: false }] },
+                { question: "Which method forces thread to finish?", answers: [{ text: "stop() (deprecated)", correct: true }, { text: "end()", correct: false }, { text: "destroy()", correct: false }, { text: "None", correct: false }] },
+                { question: "Which method makes one thread wait for another?", answers: [{ text: "wait()", correct: false }, { text: "join()", correct: true }, { text: "yield()", correct: false }, { text: "sleep()", correct: false }] },
+                { question: "Which ensures thread safety?", answers: [{ text: "synchronized", correct: false }, { text: "volatile", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which method releases lock temporarily?", answers: [{ text: "wait()", correct: true }, { text: "notify()", correct: false }, { text: "notifyAll()", correct: false }, { text: "All", correct: false }] },
+                { question: "Which keyword ensures visibility across threads?", answers: [{ text: "static", correct: false }, { text: "volatile", correct: true }, { text: "synchronized", correct: false }, { text: "final", correct: false }] },
+                { question: "Which thread runs automatically in every program?", answers: [{ text: "main thread", correct: true }, { text: "child thread", correct: false }, { text: "daemon thread", correct: false }, { text: "None", correct: false }] },
+                { question: "Which package has collections?", answers: [{ text: "java.lang", correct: false }, { text: "java.util", correct: true }, { text: "java.io", correct: false }, { text: "java.collection", correct: false }] },
+                { question: "Which interface is root of collection?", answers: [{ text: "Collection", correct: true }, { text: "List", correct: false }, { text: "Set", correct: false }, { text: "Map", correct: false }] },
+                { question: "Which class implements List?", answers: [{ text: "ArrayList", correct: false }, { text: "LinkedList", correct: false }, { text: "Vector", correct: false }, { text: "All", correct: true }] },
+                { question: "Set stores:", answers: [{ text: "Duplicates", correct: false }, { text: "Unique elements", correct: true }, { text: "Ordered elements", correct: false }, { text: "None", correct: false }] },
+                { question: "Which map allows null key?", answers: [{ text: "HashMap", correct: true }, { text: "TreeMap", correct: false }, { text: "Hashtable", correct: false }, { text: "None", correct: false }] },
+                { question: "Which collection is synchronized?", answers: [{ text: "ArrayList", correct: false }, { text: "Vector", correct: true }, { text: "HashMap", correct: false }, { text: "None", correct: false }] },
+                { question: "Which is fail-fast?", answers: [{ text: "ArrayList iterator", correct: false }, { text: "HashMap iterator", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which maintains insertion order?", answers: [{ text: "HashMap", correct: false }, { text: "LinkedHashMap", correct: true }, { text: "TreeMap", correct: false }, { text: "None", correct: false }] },
+                { question: "Which maintains natural sorting?", answers: [{ text: "HashSet", correct: false }, { text: "TreeSet", correct: true }, { text: "LinkedHashSet", correct: false }, { text: "None", correct: false }] },
+                { question: "Which class is thread-safe legacy?", answers: [{ text: "Hashtable", correct: false }, { text: "Properties", correct: false }, { text: "Vector", correct: false }, { text: "All", correct: true }] },
+                { question: "Which class reads bytes?", answers: [{ text: "FileReader", correct: false }, { text: "FileInputStream", correct: true }, { text: "BufferedReader", correct: false }, { text: "Scanner", correct: false }] },
+                { question: "Which class reads characters?", answers: [{ text: "FileReader", correct: true }, { text: "FileInputStream", correct: false }, { text: "PrintWriter", correct: false }, { text: "None", correct: false }] },
+                { question: "Which class reads line by line?", answers: [{ text: "BufferedReader", correct: false }, { text: "Scanner", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which method checks if file exists?", answers: [{ text: "exists()", correct: true }, { text: "fileExists()", correct: false }, { text: "check()", correct: false }, { text: "None", correct: false }] },
+                { question: "Which exception is thrown by file operations?", answers: [{ text: "IOException", correct: true }, { text: "SQLException", correct: false }, { text: "NullPointerException", correct: false }, { text: "ArithmeticException", correct: false }] },
+                { question: "Which stream is used for object serialization?", answers: [{ text: "ObjectOutputStream", correct: true }, { text: "FileOutputStream", correct: false }, { text: "DataOutputStream", correct: false }, { text: "None", correct: false }] },
+                { question: "Which method deletes a file?", answers: [{ text: "delete()", correct: true }, { text: "remove()", correct: false }, { text: "erase()", correct: false }, { text: "None", correct: false }] },
+                { question: "Which class represents file path?", answers: [{ text: "File", correct: false }, { text: "Path", correct: false }, { text: "Both (Java 7+)", correct: true }, { text: "None", correct: false }] },
+                { question: "Which stream is for primitive data types?", answers: [{ text: "DataInputStream", correct: false }, { text: "DataOutputStream", correct: false }, { text: "Both", correct: true }, { text: "None", correct: false }] },
+                { question: "Which character encoding is default in Java?", answers: [{ text: "UTF-8", correct: false }, { text: "ASCII", correct: false }, { text: "Unicode", correct: false }, { text: "Depends on platform", correct: true }] }
+            ]
+        };
+
+        const startScreen = document.getElementById('start-screen');
+        const settingsScreen = document.getElementById('settings-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const categorySelection = document.getElementById('category-selection');
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const backToCategoriesBtn = document.getElementById('back-to-categories-btn');
+        
+        const nextButton = document.getElementById('next-btn');
+        const restartButton = document.getElementById('restart-btn');
+        const backToMenuButton = document.getElementById('back-to-menu-btn');
+        const questionText = document.getElementById('question-text');
+        const answerButtons = document.getElementById('answer-buttons');
+        
+        const quizCategoryTitle = document.getElementById('quiz-category-title');
+        const questionNumberEl = document.getElementById('question-number');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const scoreEl = document.getElementById('score');
+        const feedbackEl = document.getElementById('feedback');
+        
+        const finalScoreEl = document.getElementById('final-score');
+        const resultMessageEl = document.getElementById('result-message');
+        const progressBar = document.getElementById('progress-bar');
+        const timeLeftEl = document.getElementById('time-left');
+
+        let currentQuestions = [];
+        let currentQuestionIndex;
+        let score = 0;
+        let selectedCategory = '';
+        let timer;
+        let timeLeft = 15;
+        let quizTimeLimit = 15;
+
+        function setupCategories() {
+            categorySelection.innerHTML = '';
+            Object.keys(quizData).forEach(category => {
+                const button = document.createElement('button');
+                button.innerText = category;
+                button.classList.add('category-btn', 'w-full', 'p-6', 'text-xl', 'font-semibold', 'rounded-lg');
+                button.addEventListener('click', () => showSettingsScreen(category));
+                categorySelection.appendChild(button);
+            });
+        }
+        
+        function showStartScreen() {
+            startScreen.classList.remove('hidden');
+            settingsScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            setupCategories();
+        }
+
+        function showSettingsScreen(category) {
+            selectedCategory = category;
+            startScreen.classList.add('hidden');
+            settingsScreen.classList.remove('hidden');
+        }
+
+        backToCategoriesBtn.addEventListener('click', showStartScreen);
+        startQuizBtn.addEventListener('click', () => {
+            const numQuestions = document.querySelector('#num-questions-group .setting-btn.active').dataset.value;
+            const timeLimitValue = document.querySelector('#time-limit-group .setting-btn.active').dataset.value;
+            quizTimeLimit = parseInt(timeLimitValue, 10);
+            startQuiz(selectedCategory, numQuestions);
+        });
+
+        backToMenuButton.addEventListener('click', showStartScreen);
+        restartButton.addEventListener('click', () => showSettingsScreen(selectedCategory));
+
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            setNextQuestion();
+        });
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startQuiz(category, numQuestions) {
+            // Create a shuffled copy of the questions for the selected category
+            const allCategoryQuestions = [...quizData[category]];
+            shuffleArray(allCategoryQuestions);
+            
+            let requestedQuestions = parseInt(numQuestions);
+            if (allCategoryQuestions.length < requestedQuestions) {
+                requestedQuestions = allCategoryQuestions.length;
+            }
+            
+            currentQuestions = allCategoryQuestions.slice(0, requestedQuestions);
+
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreEl.innerText = 0;
+            progressBar.style.width = '0%';
+            
+            settingsScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            quizCategoryTitle.innerText = category;
+            totalQuestionsEl.innerText = currentQuestions.length;
+            setNextQuestion();
+        }
+
+        function setNextQuestion() {
+            resetState();
+            if (currentQuestionIndex < currentQuestions.length) {
+                showQuestion(currentQuestions[currentQuestionIndex]);
+            } else {
+                showResults();
+            }
+        }
+
+        function startTimer() {
+            timeLeft = quizTimeLimit;
+            timeLeftEl.textContent = timeLeft;
+            if (quizTimeLimit > 900) { // "No Timer" option
+                 document.getElementById('timer').classList.add('hidden');
+                 return;
+            }
+            document.getElementById('timer').classList.remove('hidden');
+
+            timer = setInterval(() => {
+                timeLeft--;
+                timeLeftEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    handleTimeUp();
+                }
+            }, 1000);
+        }
+
+        function handleTimeUp() {
+            feedbackEl.innerText = "Time's up!";
+            feedbackEl.classList.add('text-red-400');
+            Array.from(answerButtons.children).forEach(button => {
+                button.disabled = true;
+                if (button.dataset.correct === 'true') {
+                    button.classList.add('correct');
+                }
+            });
+            if (currentQuestions.length > currentQuestionIndex + 1) {
+                nextButton.classList.remove('hidden');
+            } else {
+                setTimeout(showResults, 1500);
+            }
+        }
+
+        function showQuestion(question) {
+            questionNumberEl.innerText = currentQuestionIndex + 1;
+            const progressPercentage = ((currentQuestionIndex) / currentQuestions.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            questionText.style.opacity = '0';
+            setTimeout(() => {
+                questionText.innerText = question.question;
+                questionText.style.opacity = '1';
+            }, 300);
+
+            question.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('answer-btn', 'w-full', 'p-4', 'text-left', 'rounded-lg');
+                if (answer.correct) {
+                    button.dataset.correct = answer.correct;
+                }
+                button.addEventListener('click', selectAnswer);
+                answerButtons.appendChild(button);
+            });
+            startTimer();
+        }
+        
+        function resetState() {
+            clearInterval(timer);
+            nextButton.classList.add('hidden');
+            feedbackEl.innerText = '';
+            feedbackEl.classList.remove('text-green-400', 'text-red-400');
+            while (answerButtons.firstChild) {
+                answerButtons.removeChild(answerButtons.firstChild);
+            }
+        }
+
+        function selectAnswer(e) {
+            clearInterval(timer);
+            const progressPercentage = ((currentQuestionIndex + 1) / currentQuestions.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === "true";
+
+            Array.from(answerButtons.children).forEach(button => {
+                button.disabled = true;
+            });
+
+            if (isCorrect) {
+                score += 1;
+                scoreEl.innerText = score;
+                feedbackEl.innerText = "Correct!";
+                feedbackEl.classList.add('text-green-400');
+                selectedBtn.classList.add('correct');
+            } else {
+                feedbackEl.innerText = "Wrong Answer!";
+                feedbackEl.classList.add('text-red-400');
+                selectedBtn.classList.add('incorrect');
+                const correctButton = Array.from(answerButtons.children).find(button => button.dataset.correct === 'true');
+                if (correctButton) {
+                    correctButton.classList.add('correct');
+                }
+            }
+
+            if (currentQuestions.length > currentQuestionIndex + 1) {
+                nextButton.classList.remove('hidden');
+            } else {
+                setTimeout(showResults, 1500);
+            }
+        }
+        
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            const totalScore = currentQuestions.length;
+            finalScoreEl.innerText = `${score} / ${totalScore}`;
+            
+            const percentage = totalScore > 0 ? (score / totalScore) * 100 : 0;
+            let message = '';
+            if(percentage === 100) {
+                message = "Perfect Score! You're a programming guru!";
+            } else if (percentage >= 70) {
+                message = "Great job! You really know your stuff.";
+            } else if (percentage >= 50) {
+                message = "Not bad! A little more practice and you'll be an expert.";
+            } else {
+                message = "Good effort! Keep learning and try again.";
+            }
+            resultMessageEl.innerText = message;
+        }
+
+        function setupSettingButtons() {
+            document.querySelectorAll('.setting-group').forEach(group => {
+                group.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('setting-btn')) {
+                        group.querySelectorAll('.setting-btn').forEach(btn => btn.classList.remove('active'));
+                        e.target.classList.add('active');
+                    }
+                });
+            });
+        }
+        
+        // Initial setup
+        showStartScreen();
+        setupSettingButtons();
+
+    </script>
+</body>
+</html>
+
